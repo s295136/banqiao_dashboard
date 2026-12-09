@@ -1,11 +1,63 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>板橋區房市全方位互動 BI Dashboard（101–115年）</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
+
+    :root {
+      --background: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --card-border: #eef2f6;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #f1f5f9;
+      --secondary-foreground: #1e293b;
+      --accent: #eff6ff;
+      --link: #2563eb;
+      --success: #059669;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #2563eb;
+      --chart-2: #10b981;
+      --chart-3: #f59e0b;
+      --chart-4: #8b5cf6;
+      --chart-5: #ef4444;
+      --chart-6: #06b6d4;
+    }
+    html.dark {
+      color-scheme: dark;
+      --background: #05070c;
+      --card: #0c111d;
+      --border: #1e293b;
+      --card-border: #162032;
+      --foreground: #f8fafc;
+      --muted-foreground: #94a3b8;
+      --primary: #3b82f6;
+      --primary-foreground: #ffffff;
+      --secondary: #1e293b;
+      --secondary-foreground: #e2e8f0;
+      --accent: #1e3a5f;
+      --link: #60a5fa;
+      --success: #34d399;
+      --warning: #fbbf24;
+      --error: #f87171;
+      --chart-1: #60a5fa;
+      --chart-2: #34d399;
+      --chart-3: #fbbf24;
+      --chart-4: #a78bfa;
+      --chart-5: #f87171;
+      --chart-6: #22d3ee;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    }
+
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
@@ -151,7 +203,7 @@
       <button id="btnResetFilters" class="w-full text-xs py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90 cursor-pointer transition">
         重設所有交叉篩選
       </button>
-      <div id="extraSidebarSlot"></div>
+      <button id="btnStandaloneTheme" class="w-full text-xs py-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer transition">切換深色／淺色</button>
     </div>
   </aside>
 
@@ -2045,6 +2097,16 @@
 
     window.addEventListener('resize', renderCurrentView);
     window.addEventListener('themechange', renderCurrentView);
+
+
+    function setDark(isDark) {
+      document.documentElement.classList.toggle('dark', isDark);
+      const b = document.getElementById('btnStandaloneTheme');
+      if (b) b.textContent = isDark ? '切換為淺色模式' : '切換為深色模式';
+      renderCurrentView();
+    }
+    document.getElementById('btnStandaloneTheme').onclick = () => setDark(!document.documentElement.classList.contains('dark'));
+    setDark(true);
 
     // Init
     refresh();
