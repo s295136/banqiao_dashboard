@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>板橋區房市全方位互動 BI Dashboard（101–115年）</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <style>
 
     :root {
@@ -148,6 +150,34 @@
       outline: 1.5px solid var(--primary);
       cursor: pointer;
     }
+
+    /* Leaflet OSM Dark/Theme integration */
+    .leaflet-container { background: var(--background); font-family: inherit; z-index: 1; }
+    .leaflet-control-zoom a {
+      background-color: var(--card) !important;
+      color: var(--foreground) !important;
+      border-color: var(--border) !important;
+    }
+    .leaflet-control-zoom a:hover {
+      background-color: var(--secondary) !important;
+    }
+    .leaflet-control-attribution {
+      background: rgba(12, 17, 29, 0.78) !important;
+      color: var(--muted-foreground) !important;
+      font-size: 10px !important;
+    }
+    .leaflet-control-attribution a { color: var(--link) !important; }
+    .leaflet-tooltip.osm-tip {
+      background-color: var(--card);
+      color: var(--foreground);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      padding: 6px 10px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+    .leaflet-tooltip.osm-tip::before { display: none; }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased h-[100dvh] overflow-hidden flex">
@@ -439,18 +469,25 @@
       <!-- ================= VIEW 3: GEO MAP & SCATTER EXPLORER ================= -->
       <section id="view-geo" class="view-pane lg:h-full flex-col gap-3">
         <div class="flex-1 min-h-0 grid grid-cols-12 gap-3">
-          <!-- Left: Interactive Lat/Lng Bubble Map -->
-          <div class="col-span-12 lg:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-[260px] lg:min-h-0">
-            <div class="flex items-center justify-between gap-2 pb-2 shrink-0">
-              <div>
-                <h2 class="text-xs font-bold">板橋建案真實座標熱度地圖（泡泡大小＝成交量、顏色＝單價）</h2>
-                <div class="text-xs text-[var(--muted-foreground)]">滾輪縮放、拖曳平移，點擊建案泡泡可即時交叉篩選全站</div>
+          <!-- Left: Real OpenStreetMap (Leaflet) Interactive Bubble Map -->
+          <div class="col-span-12 lg:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-[340px] lg:min-h-0">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 shrink-0">
+              <div class="min-w-0">
+                <h2 class="text-xs font-bold">OpenStreetMap 建案座標熱度地圖（大小＝成交量、色階＝單價）</h2>
+                <div class="text-xs text-[var(--muted-foreground)]">支援縮放拖曳與街道檢視，點擊建案泡泡可即時交叉篩選全站</div>
               </div>
-              <button id="btnMapReset" class="text-xs px-2 py-1 rounded border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer shrink-0">重設視角</button>
+              <div class="flex items-center gap-1.5 shrink-0 text-xs">
+                <select id="osmBaseLayer" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)]">
+                  <option value="dark" selected>OSM 深色底圖</option>
+                  <option value="osm">OSM 標準街道</option>
+                  <option value="light">OSM 淺色底圖</option>
+                </select>
+                <button id="btnMapReset" class="px-2 py-1 rounded border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">聚焦範圍</button>
+              </div>
             </div>
             <div class="flex-1 min-h-[300px] lg:min-h-0 relative rounded-lg bg-[var(--background)] border border-[var(--card-border)] overflow-hidden">
-              <canvas id="geoCanvas" class="w-full h-full block cursor-grab"></canvas>
-              <div id="geoColorScale" class="absolute bottom-2 right-2 px-2.5 py-1.5 rounded-lg bg-[var(--card)]/90 border border-[var(--border)] text-xs flex items-center gap-2"></div>
+              <div id="osmMap" class="w-full h-full"></div>
+              <div id="geoColorScale" class="absolute bottom-6 left-2 z-[400] px-2.5 py-1.5 rounded-lg bg-[var(--card)]/90 border border-[var(--border)] text-xs flex items-center gap-2 pointer-events-none"></div>
             </div>
           </div>
 
@@ -1518,13 +1555,31 @@
       }
     }
 
-    // ================= VIEW 3: GEO MAP & SCATTER EXPLORER =================
-    const mapCam = { zoom: 1, panX: 0, panY: 0, dragging: false, lastX: 0, lastY: 0 };
-    let geoBubbles = [];
+    // ================= VIEW 3: OPENSTREETMAP (LEAFLET) & SCATTER EXPLORER =================
+    let osmMap = null;
+    let osmTileLayer = null;
+    let osmMarkerLayer = null;
+    let osmBaseStyle = 'dark';
+    let osmFittedOnce = false;
+    let lastOsmBounds = null;
     let scPoints = [];
 
+    const OSM_TILES = {
+      dark: {
+        url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+        opts: { subdomains: 'abcd', maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> &copy; CARTO' }
+      },
+      osm: {
+        url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        opts: { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors' }
+      },
+      light: {
+        url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+        opts: { subdomains: 'abcd', maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> &copy; CARTO' }
+      }
+    };
+
     function heatColor(t) {
-      // Smooth cool-to-hot gradient (blue -> cyan -> emerald -> amber -> red)
       const stops = [
         [59, 130, 246],
         [16, 185, 129],
@@ -1541,28 +1596,38 @@
       return `rgb(${r},${g},${b})`;
     }
 
+    function setOsmBaseLayer(styleKey) {
+      osmBaseStyle = styleKey;
+      if (!osmMap || typeof L === 'undefined') return;
+      if (osmTileLayer) osmMap.removeLayer(osmTileLayer);
+      const cfg = OSM_TILES[styleKey] || OSM_TILES.dark;
+      osmTileLayer = L.tileLayer(cfg.url, cfg.opts).addTo(osmMap);
+    }
+
+    function ensureOsmMap() {
+      const el = document.getElementById('osmMap');
+      if (!el) return false;
+      if (typeof L === 'undefined') {
+        el.innerHTML = '<div class="h-full flex items-center justify-center text-xs text-[var(--muted-foreground)] p-4 text-center">無法載入 OpenStreetMap 地圖元件（請確認網路連線後重新整理）</div>';
+        return false;
+      }
+      if (!osmMap) {
+        osmMap = L.map(el, { center: [25.012, 121.462], zoom: 13, zoomControl: true, preferCanvas: true });
+        setOsmBaseLayer(osmBaseStyle);
+        osmMarkerLayer = L.layerGroup().addTo(osmMap);
+      }
+      return true;
+    }
+
     function renderGeoAndScatter() {
       drawGeoMap();
       drawScatterPlot();
     }
 
     function drawGeoMap() {
-      const canvas = document.getElementById('geoCanvas');
-      const rect = canvas.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
-      const ctx = canvas.getContext('2d');
-      ctx.scale(dpr, dpr);
-      const W = rect.width, H = rect.height;
-      ctx.clearRect(0, 0, W, H);
+      if (!ensureOsmMap()) return;
+      osmMarkerLayer.clearLayers();
 
-      const fg = cssVar('--foreground') || '#e5e7eb';
-      const muted = cssVar('--muted-foreground') || '#9ca3af';
-      const grid = cssVar('--border') || '#374151';
-
-      // Aggregate by project
       const grp = new Map();
       FILTERED.forEach(r => {
         if (!grp.has(r.projI)) grp.set(r.projI, []);
@@ -1574,84 +1639,71 @@
           pi, name: p[0], area: AREAS[p[1]], lat: p[2], lng: p[3], addr: p[4],
           n: rows.length,
           uMed: quickStats(rows.map(x => x.unit)).med,
-          tMed: quickStats(rows.map(x => x.tot)).med
+          tMed: quickStats(rows.map(x => x.tot)).med,
+          pMed: quickStats(rows.map(x => x.houseArea)).med,
+          isBench: rows.some(x => x.isBench)
         };
       });
+
+      const scaleEl = document.getElementById('geoColorScale');
       if (!items.length) {
-        geoBubbles = [];
-        ctx.fillStyle = muted; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('無符合條件資料', W / 2, H / 2);
+        lastOsmBounds = null;
+        if (scaleEl) scaleEl.innerHTML = '<span class="text-[var(--muted-foreground)]">無符合條件建案</span>';
+        setTimeout(() => osmMap && osmMap.invalidateSize(), 60);
         return;
       }
 
-      // Banqiao lat/lng bounds
-      const minLng = 121.415, maxLng = 121.488;
-      const minLat = 24.978, maxLat = 25.038;
-      const pad = 28;
-      const baseScale = Math.min((W - pad * 2) / (maxLng - minLng), (H - pad * 2) / (maxLat - minLat));
-      const cx0 = (minLng + maxLng) / 2, cy0 = (minLat + maxLat) / 2;
-
-      const projX = lng => W / 2 + (lng - cx0) * baseScale * mapCam.zoom + mapCam.panX;
-      const projY = lat => H / 2 - (lat - cy0) * baseScale * mapCam.zoom + mapCam.panY;
-
-      // Subtle coordinate grid
-      ctx.strokeStyle = grid; ctx.lineWidth = 0.7; ctx.setLineDash([2, 4]);
-      for (let lng = 121.42; lng <= 121.49; lng += 0.01) {
-        const x = projX(lng);
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
-      }
-      for (let lat = 24.98; lat <= 25.04; lat += 0.01) {
-        const y = projY(lat);
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-      }
-      ctx.setLineDash([]);
-
-      // Draw area centroid labels
-      const aCent = new Map();
-      items.forEach(it => {
-        if (!aCent.has(it.area)) aCent.set(it.area, { lat: 0, lng: 0, c: 0 });
-        const o = aCent.get(it.area);
-        o.lat += it.lat * it.n; o.lng += it.lng * it.n; o.c += it.n;
-      });
-      const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 15;
-      ctx.font = `bold ${Math.round(remPx * 0.72)}px sans-serif`;
-      ctx.fillStyle = muted;
-      ctx.textAlign = 'center';
-      aCent.forEach((o, name) => {
-        ctx.globalAlpha = 0.7;
-        ctx.fillText(name, projX(o.lng / o.c), projY(o.lat / o.c) - 10);
-      });
-      ctx.globalAlpha = 1;
-
       const uVals = items.map(x => x.uMed);
-      const uMin = Math.min(...uVals), uMax = Math.max(uMin + 10, ...uVals);
-      const maxN = Math.max(...items.map(x => x.n));
+      const uMin = Math.min(...uVals);
+      const uMax = Math.max(uMin + 10, ...uVals);
+      const maxN = Math.max(1, ...items.map(x => x.n));
 
       items.sort((a, b) => b.n - a.n);
-      geoBubbles = [];
+      const boundsPts = [];
       items.forEach(it => {
-        const x = projX(it.lng), y = projY(it.lat);
-        const rad = Math.max(4, Math.min(20, 4 + Math.sqrt(it.n / maxN) * 16));
+        if (!it.lat || !it.lng) return;
+        boundsPts.push([it.lat, it.lng]);
+        const rad = Math.max(5.5, Math.min(20, 5.5 + Math.sqrt(it.n / maxN) * 14.5));
         const col = heatColor((it.uMed - uMin) / (uMax - uMin));
         const sel = state.cfProjs.has(it.pi);
 
-        ctx.beginPath();
-        ctx.arc(x, y, rad, 0, Math.PI * 2);
-        ctx.fillStyle = col;
-        ctx.globalAlpha = sel ? 0.95 : 0.72;
-        ctx.fill();
-        ctx.globalAlpha = 1;
-        ctx.lineWidth = sel ? 2.5 : 1;
-        ctx.strokeStyle = sel ? fg : cssVar('--card') || '#111';
-        ctx.stroke();
+        const mk = L.circleMarker([it.lat, it.lng], {
+          radius: rad,
+          color: sel ? '#ffffff' : (osmBaseStyle === 'dark' ? '#0c111d' : '#ffffff'),
+          weight: sel ? 3 : 1.2,
+          fillColor: col,
+          fillOpacity: sel ? 0.95 : 0.78
+        });
 
-        geoBubbles.push({ x, y, r: rad, it });
+        mk.bindTooltip(`
+          <div style="font-weight:700;margin-bottom:2px;">${it.isBench ? '★ ' : ''}${it.name}</div>
+          <div style="opacity:0.75;font-size:11px;margin-bottom:4px;">${it.area}・${it.addr}</div>
+          <div class="tabular-nums">成交：<b>${it.n.toLocaleString()} 筆</b>｜單價：<b>${fmt(it.uMed,2)} 萬/坪</b></div>
+          <div class="tabular-nums">總價：<b>${fmt(it.tMed,0)} 萬</b>｜純房坪：<b>${fmt(it.pMed,1)} 坪</b></div>
+          <div style="opacity:0.65;font-size:11px;margin-top:4px;">點擊泡泡可交叉篩選此建案</div>
+        `, { className: 'osm-tip', sticky: true, direction: 'top', offset: [0, -8] });
+
+        mk.on('click', () => toggleSet(state.cfProjs, it.pi));
+        mk.addTo(osmMarkerLayer);
       });
 
-      document.getElementById('geoColorScale').innerHTML = `
-        <span class="tabular-nums">${fmt(uMin,0)}萬</span>
-        <span class="w-20 h-2.5 rounded-full inline-block" style="background:linear-gradient(90deg, rgb(59,130,246), rgb(16,185,129), rgb(245,158,11), rgb(239,68,68))"></span>
-        <span class="tabular-nums">${fmt(uMax,0)}萬</span>`;
+      lastOsmBounds = boundsPts.length ? L.latLngBounds(boundsPts) : null;
+      if (scaleEl) {
+        scaleEl.innerHTML = `
+          <span class="tabular-nums">${fmt(uMin,0)}萬</span>
+          <span class="w-20 h-2.5 rounded-full inline-block" style="background:linear-gradient(90deg, rgb(59,130,246), rgb(16,185,129), rgb(245,158,11), rgb(239,68,68))"></span>
+          <span class="tabular-nums">${fmt(uMax,0)}萬</span>
+          <span class="text-[var(--muted-foreground)] tabular-nums">(${items.length}案)</span>`;
+      }
+
+      setTimeout(() => {
+        if (!osmMap) return;
+        osmMap.invalidateSize();
+        if (!osmFittedOnce && lastOsmBounds) {
+          osmMap.fitBounds(lastOsmBounds, { padding: [26, 26], maxZoom: 15 });
+          osmFittedOnce = true;
+        }
+      }, 60);
     }
 
     function drawScatterPlot() {
@@ -1744,56 +1796,6 @@
         leg.innerHTML = `<span>年度熱度：101年（藍）→ 108年（綠）→ 112年（橘）→ 115年（紅）</span>`;
       }
     }
-
-    // Geo Map Interactions (Zoom, Pan, Hover, Click)
-    const geoCanvas = document.getElementById('geoCanvas');
-    geoCanvas.addEventListener('wheel', e => {
-      e.preventDefault();
-      const factor = e.deltaY < 0 ? 1.18 : 0.85;
-      mapCam.zoom = Math.max(0.7, Math.min(8, mapCam.zoom * factor));
-      drawGeoMap();
-    }, { passive: false });
-    geoCanvas.addEventListener('mousedown', e => {
-      mapCam.dragging = true; mapCam.lastX = e.clientX; mapCam.lastY = e.clientY;
-      geoCanvas.style.cursor = 'grabbing';
-    });
-    window.addEventListener('mouseup', () => { mapCam.dragging = false; geoCanvas.style.cursor = 'grab'; });
-    geoCanvas.addEventListener('mousemove', e => {
-      const rect = geoCanvas.getBoundingClientRect();
-      if (mapCam.dragging) {
-        mapCam.panX += e.clientX - mapCam.lastX;
-        mapCam.panY += e.clientY - mapCam.lastY;
-        mapCam.lastX = e.clientX; mapCam.lastY = e.clientY;
-        drawGeoMap();
-        return;
-      }
-      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-      let hit = null;
-      for (let i = geoBubbles.length - 1; i >= 0; i--) {
-        const b = geoBubbles[i];
-        if ((b.x - mx) ** 2 + (b.y - my) ** 2 <= (b.r + 3) ** 2) { hit = b; break; }
-      }
-      if (!hit) { hideTip(); return; }
-      const it = hit.it;
-      showTip(e, `
-        <div class="font-bold">${it.name}</div>
-        <div class="text-[11px] text-[var(--muted-foreground)]">${it.area}・${it.addr}</div>
-        <div class="tabular-nums mt-1">成交：<b>${it.n.toLocaleString()} 筆</b>｜單價中位：<b>${fmt(it.uMed,2)} 萬</b></div>
-        <div class="tabular-nums">總價中位：<b>${fmt(it.tMed,0)} 萬</b></div>
-        <div class="text-[11px] text-[var(--muted-foreground)] mt-1">點擊泡泡交叉篩選此建案</div>`);
-    });
-    geoCanvas.addEventListener('mouseleave', hideTip);
-    geoCanvas.addEventListener('click', e => {
-      const rect = geoCanvas.getBoundingClientRect();
-      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-      for (let i = geoBubbles.length - 1; i >= 0; i--) {
-        const b = geoBubbles[i];
-        if ((b.x - mx) ** 2 + (b.y - my) ** 2 <= (b.r + 3) ** 2) {
-          toggleSet(state.cfProjs, b.it.pi);
-          return;
-        }
-      }
-    });
 
     const scatterCanvas = document.getElementById('scatterCanvas');
     scatterCanvas.addEventListener('mousemove', e => {
@@ -2188,7 +2190,15 @@
     });
 
     // View 3 bindings
-    document.getElementById('btnMapReset').onclick = () => { mapCam.zoom = 1; mapCam.panX = 0; mapCam.panY = 0; drawGeoMap(); };
+    document.getElementById('btnMapReset').onclick = () => {
+      if (!osmMap) return;
+      if (lastOsmBounds) osmMap.fitBounds(lastOsmBounds, { padding: [26, 26], maxZoom: 16 });
+      else osmMap.setView([25.012, 121.462], 13);
+    };
+    document.getElementById('osmBaseLayer').onchange = e => {
+      setOsmBaseLayer(e.target.value);
+      drawGeoMap();
+    };
     document.getElementById('scXAxis').onchange = e => { state.scXAxis = e.target.value; drawScatterPlot(); };
     document.getElementById('scColorBy').onchange = e => { state.scColorBy = e.target.value; drawScatterPlot(); };
 
