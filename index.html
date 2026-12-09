@@ -59,7 +59,49 @@
     }
 
     * { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; }
+    /* Fluid root font-size calibrated to desktop screenshot proportion (~1600px = 15.5px) */
+    html {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-size: clamp(13.5px, 3.6vw, 15.5px);
+      -webkit-text-size-adjust: 100%;
+    }
+    @media (min-width: 768px) {
+      html { font-size: clamp(13.5px, 1.45vw, 15.5px); }
+    }
+    @media (min-width: 1024px) {
+      html { font-size: clamp(13px, 0.96vw, 20px); }
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100dvh;
+      overflow: hidden;
+    }
+    /* Mobile slide-over drawer */
+    #sidebarBackdrop {
+      display: none;
+    }
+    #sidebarBackdrop.open {
+      display: block;
+    }
+    @media (max-width: 1023px) {
+      #sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 60;
+        width: min(82vw, 290px);
+        transform: translateX(-105%);
+        transition: transform 220ms ease;
+        box-shadow: 12px 0 36px rgba(0, 0, 0, 0.55);
+      }
+      #sidebar.open {
+        transform: translateX(0);
+      }
+    }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
     .thin-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
@@ -108,16 +150,22 @@
     }
   </style>
 </head>
-<body class="bg-[var(--background)] text-[var(--foreground)] antialiased h-screen overflow-hidden flex">
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased h-[100dvh] overflow-hidden flex">
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebarBackdrop" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-[1px] lg:hidden"></div>
 
   <!-- LEFT SIDEBAR -->
   <aside id="sidebar" class="w-56 shrink-0 h-full bg-[var(--card)] border-r border-[var(--border)] flex flex-col justify-between p-3 gap-3 overflow-y-auto thin-scroll">
     <div class="space-y-4">
       <!-- Brand -->
       <div class="px-1.5 pt-1 pb-2.5 border-b border-[var(--card-border)]">
-        <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-[var(--primary)] shrink-0"></span>
-          <span class="text-sm font-bold tracking-tight">板橋房市 BI 戰情室</span>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full bg-[var(--primary)] shrink-0"></span>
+            <span class="text-sm font-bold tracking-tight truncate">板橋房市 BI 戰情室</span>
+          </div>
+          <button id="btnCloseSidebar" class="lg:hidden px-2 py-0.5 text-xs rounded border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer">✕</button>
         </div>
         <div id="brandStats" class="text-xs text-[var(--muted-foreground)] mt-1 tabular-nums">101–115年・20,404 筆・189 案</div>
       </div>
@@ -223,9 +271,23 @@
   <div class="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
 
     <!-- TOP KPI + ACTIVE CROSS-FILTER BAR -->
-    <header class="shrink-0 bg-[var(--card)] border-b border-[var(--border)] px-4 py-2.5 space-y-2">
-      <!-- KPI Strip -->
-      <div class="grid grid-cols-5 gap-2.5">
+    <header class="shrink-0 bg-[var(--card)] border-b border-[var(--border)] px-3 sm:px-4 py-2 sm:py-2.5 space-y-2">
+      <!-- Mobile/Tablet Compact Header & Quick View Switcher -->
+      <div class="flex lg:hidden items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)]">
+        <button id="btnOpenSidebar" class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold cursor-pointer">
+          <span>☰</span><span>篩選</span>
+        </button>
+        <div class="flex items-center gap-1 overflow-x-auto thin-scroll">
+          <button data-view="overview" class="mnav-btn pill-active text-xs px-2.5 py-1 rounded-md border whitespace-nowrap cursor-pointer">戰情室</button>
+          <button data-view="report" class="mnav-btn pill-idle text-xs px-2.5 py-1 rounded-md border whitespace-nowrap cursor-pointer">報告</button>
+          <button data-view="geo" class="mnav-btn pill-idle text-xs px-2.5 py-1 rounded-md border whitespace-nowrap cursor-pointer">地圖</button>
+          <button data-view="pivot" class="mnav-btn pill-idle text-xs px-2.5 py-1 rounded-md border whitespace-nowrap cursor-pointer">樞紐</button>
+          <button data-view="table" class="mnav-btn pill-idle text-xs px-2.5 py-1 rounded-md border whitespace-nowrap cursor-pointer">明細</button>
+        </div>
+      </div>
+
+      <!-- KPI Strip (Responsive: 2 cols on phone, 3 on sm, 5 on lg+) -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-2.5">
         <div class="px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
           <div class="text-xs text-[var(--muted-foreground)]">符合交易筆數</div>
           <div class="flex items-baseline gap-1.5 mt-0.5 tabular-nums">
@@ -254,7 +316,7 @@
             <span id="kpiMainR" class="text-xs text-[var(--muted-foreground)] truncate">-</span>
           </div>
         </div>
-        <div class="px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+        <div class="col-span-2 sm:col-span-1 px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
           <div class="text-xs text-[var(--muted-foreground)]">車位單價中位</div>
           <div class="flex items-baseline gap-1.5 mt-0.5 tabular-nums">
             <span id="kpiPark" class="text-base font-bold">-</span>
@@ -271,14 +333,14 @@
     </header>
 
     <!-- VIEW STAGE (Fixed Viewport, No Page Scroll) -->
-    <main class="flex-1 min-h-0 overflow-hidden p-3">
+    <main class="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden p-2.5 sm:p-3 thin-scroll">
 
       <!-- ================= VIEW 1: OVERVIEW & CROSS-FILTER ================= -->
-      <section id="view-overview" class="view-pane active h-full flex-col gap-3">
-        <div class="flex-1 min-h-0 grid grid-cols-12 grid-rows-2 gap-3">
+      <section id="view-overview" class="view-pane active lg:h-full flex-col gap-3">
+        <div class="lg:flex-1 lg:min-h-0 grid grid-cols-12 lg:grid-rows-2 gap-3">
 
           <!-- Panel A: 15 Areas Median + IQR (Click to Cross-Filter) -->
-          <div class="col-span-12 lg:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-0">
+          <div class="col-span-12 lg:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-[260px] lg:min-h-0">
             <div class="flex items-center justify-between gap-2 pb-1.5 shrink-0">
               <div>
                 <h2 class="text-xs font-bold">15 商圈單價中位與四分位（點擊商圈即時交叉篩選）</h2>
@@ -293,7 +355,7 @@
           </div>
 
           <!-- Panel B: 101-115 Yearly Price & Volume Dual Chart (Click Year to Cross-Filter) -->
-          <div class="col-span-12 lg:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-0">
+          <div class="col-span-12 lg:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-[260px] lg:min-h-0">
             <div class="flex items-center justify-between gap-2 pb-1.5 shrink-0">
               <h2 class="text-xs font-bold">歷年成交量（柱）× 單價中位（線）（點擊年度交叉篩選）</h2>
               <select id="ovTimeMode" class="text-xs px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)]">
@@ -305,7 +367,7 @@
           </div>
 
           <!-- Panel C: Multi-Dimension Breakdown (Room / Floor / Price Band / Event) -->
-          <div class="col-span-12 lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-0">
+          <div class="col-span-12 lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-[240px] lg:min-h-0">
             <div class="flex items-center justify-between gap-2 pb-2 shrink-0">
               <h2 class="text-xs font-bold">結構分佈（點擊長條交叉篩選）</h2>
               <div class="flex items-center gap-1 text-xs">
@@ -319,7 +381,7 @@
           </div>
 
           <!-- Panel D: Top Projects Interactive Leaderboard (Click Project to Cross-Filter) -->
-          <div class="col-span-12 lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-0">
+          <div class="col-span-12 lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-[300px] lg:min-h-0">
             <div class="flex items-center justify-between gap-2 pb-1.5 shrink-0">
               <h2 class="text-xs font-bold">熱門建案即時排行（點擊建案交叉篩選全站）</h2>
               <div class="flex items-center gap-1.5">
@@ -354,7 +416,7 @@
       </section>
 
       <!-- ================= VIEW 2: EXECUTIVE REPORT (6 CHAPTER TABS, NO SCROLL) ================= -->
-      <section id="view-report" class="view-pane h-full flex-col gap-3">
+      <section id="view-report" class="view-pane lg:h-full flex-col gap-3">
         <!-- Chapter Tabs -->
         <div class="shrink-0 flex items-center gap-1.5 overflow-x-auto pb-0.5 thin-scroll">
           <button data-chap="1" class="chap-btn pill-active text-xs px-3 py-1.5 rounded-lg border cursor-pointer whitespace-nowrap">一、15年量價與政策事件</button>
@@ -366,19 +428,19 @@
         </div>
 
         <!-- Chapter Content Split Frame -->
-        <div id="reportStage" class="flex-1 min-h-0 grid grid-cols-12 gap-3">
+        <div id="reportStage" class="lg:flex-1 lg:min-h-0 grid grid-cols-12 gap-3">
           <!-- Left: Dynamic Narrative & Insight Cards -->
           <div id="reportNarrative" class="col-span-12 lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col min-h-0 overflow-y-auto thin-scroll space-y-3"></div>
           <!-- Right: Chapter Interactive Chart / Table -->
-          <div id="reportVisual" class="col-span-12 lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col min-h-0 overflow-hidden"></div>
+          <div id="reportVisual" class="col-span-12 lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 flex flex-col min-h-[340px] lg:min-h-0 overflow-hidden"></div>
         </div>
       </section>
 
       <!-- ================= VIEW 3: GEO MAP & SCATTER EXPLORER ================= -->
-      <section id="view-geo" class="view-pane h-full flex-col gap-3">
+      <section id="view-geo" class="view-pane lg:h-full flex-col gap-3">
         <div class="flex-1 min-h-0 grid grid-cols-12 gap-3">
           <!-- Left: Interactive Lat/Lng Bubble Map -->
-          <div class="col-span-12 lg:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-0">
+          <div class="col-span-12 lg:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-[260px] lg:min-h-0">
             <div class="flex items-center justify-between gap-2 pb-2 shrink-0">
               <div>
                 <h2 class="text-xs font-bold">板橋建案真實座標熱度地圖（泡泡大小＝成交量、顏色＝單價）</h2>
@@ -386,14 +448,14 @@
               </div>
               <button id="btnMapReset" class="text-xs px-2 py-1 rounded border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer shrink-0">重設視角</button>
             </div>
-            <div class="flex-1 min-h-0 relative rounded-lg bg-[var(--background)] border border-[var(--card-border)] overflow-hidden">
+            <div class="flex-1 min-h-[300px] lg:min-h-0 relative rounded-lg bg-[var(--background)] border border-[var(--card-border)] overflow-hidden">
               <canvas id="geoCanvas" class="w-full h-full block cursor-grab"></canvas>
               <div id="geoColorScale" class="absolute bottom-2 right-2 px-2.5 py-1.5 rounded-lg bg-[var(--card)]/90 border border-[var(--border)] text-xs flex items-center gap-2"></div>
             </div>
           </div>
 
           <!-- Right: Multi-Axis Scatter Explorer -->
-          <div class="col-span-12 lg:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-0">
+          <div class="col-span-12 lg:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-[260px] lg:min-h-0">
             <div class="flex items-center justify-between gap-2 pb-2 shrink-0">
               <div>
                 <h2 class="text-xs font-bold">多維散佈分析（最多取樣 3,500 筆加速繪製）</h2>
@@ -413,7 +475,7 @@
                 </select>
               </div>
             </div>
-            <div class="flex-1 min-h-0 relative rounded-lg bg-[var(--background)] border border-[var(--card-border)] overflow-hidden">
+            <div class="flex-1 min-h-[300px] lg:min-h-0 relative rounded-lg bg-[var(--background)] border border-[var(--card-border)] overflow-hidden">
               <canvas id="scatterCanvas" class="w-full h-full block"></canvas>
             </div>
             <div id="scatterLegend" class="shrink-0 pt-2 flex flex-wrap gap-3 text-xs text-[var(--muted-foreground)]"></div>
@@ -422,7 +484,7 @@
       </section>
 
       <!-- ================= VIEW 4: INTERACTIVE PIVOT TABLE ENGINE ================= -->
-      <section id="view-pivot" class="view-pane h-full flex-col gap-3">
+      <section id="view-pivot" class="view-pane h-[calc(100dvh-210px)] lg:h-full flex-col gap-3">
         <!-- Pivot Controls Bar -->
         <div class="shrink-0 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2.5 text-xs">
           <div class="flex flex-wrap items-center gap-2.5">
@@ -493,10 +555,10 @@
       </section>
 
       <!-- ================= VIEW 5: RAW DATA EXPLORER ================= -->
-      <section id="view-table" class="view-pane h-full flex-col gap-3">
+      <section id="view-table" class="view-pane h-[calc(100dvh-210px)] lg:h-full flex-col gap-3">
         <div class="shrink-0 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="flex items-center gap-2">
-            <input id="tblSearch" type="text" placeholder="搜尋建案名稱、地址、棟號、商圈、事件..." class="px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] w-64 sm:w-80" />
+            <input id="tblSearch" type="text" placeholder="搜尋建案名稱、地址、棟號、商圈、事件..." class="px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)] w-full sm:w-72" />
             <select id="tblSort" class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--border)]">
               <option value="ymDesc">交易日期 新→舊</option>
               <option value="unitDesc">單價 高→低</option>
@@ -1551,7 +1613,8 @@
         const o = aCent.get(it.area);
         o.lat += it.lat * it.n; o.lng += it.lng * it.n; o.c += it.n;
       });
-      ctx.font = 'bold 11px sans-serif';
+      const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 15;
+      ctx.font = `bold ${Math.round(remPx * 0.72)}px sans-serif`;
       ctx.fillStyle = muted;
       ctx.textAlign = 'center';
       aCent.forEach((o, name) => {
@@ -1637,7 +1700,8 @@
       const sy = v => pad.t + ph - ((v - minU) / Math.max(10, maxU - minU)) * ph;
 
       ctx.strokeStyle = grid; ctx.lineWidth = 0.8; ctx.setLineDash([2, 3]);
-      ctx.fillStyle = muted; ctx.font = '10.5px sans-serif';
+      const scRem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 15;
+      ctx.fillStyle = muted; ctx.font = `${Math.round(scRem * 0.7)}px sans-serif`;
       for (let i = 0; i <= 4; i++) {
         const u = minU + ((maxU - minU) / 4) * i;
         const y = sy(u);
@@ -2010,21 +2074,39 @@
       renderCurrentView();
     }
 
+    function setMobileSidebar(open) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebarBackdrop');
+      if (sb) sb.classList.toggle('open', open);
+      if (bd) bd.classList.toggle('open', open);
+    }
+
     function switchView(v) {
       state.view = v;
       document.querySelectorAll('.nav-btn').forEach(b => {
         b.classList.toggle('nav-active', b.dataset.view === v);
         b.classList.toggle('nav-idle', b.dataset.view !== v);
       });
+      document.querySelectorAll('.mnav-btn').forEach(b => {
+        b.classList.toggle('pill-active', b.dataset.view === v);
+        b.classList.toggle('pill-idle', b.dataset.view !== v);
+      });
       document.querySelectorAll('.view-pane').forEach(p => {
         p.classList.toggle('active', p.id === 'view-' + v);
       });
+      setMobileSidebar(false);
       hideTip();
       refresh();
     }
 
     // Bind Navigation & Global Controls
-    document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => switchView(b.dataset.view));
+    document.querySelectorAll('.nav-btn, .mnav-btn').forEach(b => b.onclick = () => switchView(b.dataset.view));
+    const btnOpenSb = document.getElementById('btnOpenSidebar');
+    const btnCloseSb = document.getElementById('btnCloseSidebar');
+    const sbBackdrop = document.getElementById('sidebarBackdrop');
+    if (btnOpenSb) btnOpenSb.onclick = () => setMobileSidebar(true);
+    if (btnCloseSb) btnCloseSb.onclick = () => setMobileSidebar(false);
+    if (sbBackdrop) sbBackdrop.onclick = () => setMobileSidebar(false);
 
     document.querySelectorAll('.yr-preset-btn').forEach(b => {
       b.onclick = () => {
