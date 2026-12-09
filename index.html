@@ -343,28 +343,28 @@
           </div>
         </div>
         <div class="px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
-          <div class="text-xs text-[var(--muted-foreground)]">每坪單價中位</div>
+          <div class="text-xs text-[var(--muted-foreground)]">平均單價</div>
           <div class="flex items-baseline gap-1.5 mt-0.5 tabular-nums">
             <span id="kpiUnit" class="text-base font-bold text-[var(--primary)]">-</span>
             <span id="kpiUnitIqr" class="text-xs text-[var(--muted-foreground)] truncate">-</span>
           </div>
         </div>
         <div class="px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
-          <div class="text-xs text-[var(--muted-foreground)]">總價中位（含車）</div>
+          <div class="text-xs text-[var(--muted-foreground)]">平均總價（含車）</div>
           <div class="flex items-baseline gap-1.5 mt-0.5 tabular-nums">
             <span id="kpiTot" class="text-base font-bold">-</span>
             <span id="kpiHouseP" class="text-xs text-[var(--muted-foreground)] truncate">-</span>
           </div>
         </div>
         <div class="px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
-          <div class="text-xs text-[var(--muted-foreground)]">純房屋坪中位</div>
+          <div class="text-xs text-[var(--muted-foreground)]">平均房屋坪數（不含車位）</div>
           <div class="flex items-baseline gap-1.5 mt-0.5 tabular-nums">
             <span id="kpiPing" class="text-base font-bold">-</span>
             <span id="kpiMainR" class="text-xs text-[var(--muted-foreground)] truncate">-</span>
           </div>
         </div>
         <div class="col-span-2 sm:col-span-1 px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
-          <div class="text-xs text-[var(--muted-foreground)]">車位單價中位</div>
+          <div class="text-xs text-[var(--muted-foreground)]">平均車位單價</div>
           <div class="flex items-baseline gap-1.5 mt-0.5 tabular-nums">
             <span id="kpiPark" class="text-base font-bold">-</span>
             <span id="kpiProjN" class="text-xs text-[var(--muted-foreground)] truncate">-</span>
@@ -390,7 +390,7 @@
           <div class="col-span-12 lg:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-[260px] lg:min-h-0">
             <div class="flex items-center justify-between gap-2 pb-1.5 shrink-0">
               <div>
-                <h2 class="text-xs font-bold">15 商圈單價中位與四分位（點擊商圈即時交叉篩選）</h2>
+                <h2 class="text-xs font-bold">15 商圈平均單價與四分位（點擊商圈即時交叉篩選）</h2>
               </div>
               <select id="ovAreaSort" class="text-xs px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)]">
                 <option value="unit">依單價高→低</option>
@@ -404,7 +404,7 @@
           <!-- Panel B: 101-115 Yearly Price & Volume Dual Chart (Click Year to Cross-Filter) -->
           <div class="col-span-12 lg:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-[260px] lg:min-h-0">
             <div class="flex items-center justify-between gap-2 pb-1.5 shrink-0">
-              <h2 class="text-xs font-bold">歷年成交量（柱）× 單價中位（線）（點擊年度交叉篩選）</h2>
+              <h2 class="text-xs font-bold">歷年成交量（柱）× 平均單價（線）（點擊年度交叉篩選）</h2>
               <select id="ovTimeMode" class="text-xs px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)]">
                 <option value="year">按年度 (101–115)</option>
                 <option value="event">按政策事件階段</option>
@@ -434,10 +434,11 @@
               <div class="flex items-center gap-1.5">
                 <input id="ovProjSearch" type="text" placeholder="快篩案名..." class="text-xs px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] w-28" />
                 <select id="ovProjSort" class="text-xs px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)]">
+                  <option value="sales">依總銷額</option>
                   <option value="count">依筆數</option>
-                  <option value="unitDesc">單價高→低</option>
-                  <option value="unitAsc">單價低→高</option>
-                  <option value="totDesc">總價高→低</option>
+                  <option value="unitDesc">均價高→低</option>
+                  <option value="unitAsc">均價低→高</option>
+                  <option value="totDesc">均總價高→低</option>
                 </select>
               </div>
             </div>
@@ -447,11 +448,11 @@
                   <tr>
                     <th class="py-1.5 pr-2 font-medium">建案名稱</th>
                     <th class="py-1.5 px-1.5 font-medium">商圈</th>
+                    <th class="py-1.5 px-1.5 text-right font-medium">總銷(億)</th>
                     <th class="py-1.5 px-1.5 text-right font-medium">筆數</th>
-                    <th class="py-1.5 px-1.5 text-right font-medium">單價中位</th>
-                    <th class="py-1.5 px-1.5 text-right font-medium">總價中位</th>
-                    <th class="py-1.5 px-1.5 text-right font-medium">純房坪</th>
-                    <th class="py-1.5 pl-1.5 text-right font-medium">最新年</th>
+                    <th class="py-1.5 px-1.5 text-right font-medium">平均單價</th>
+                    <th class="py-1.5 px-1.5 text-right font-medium">平均總價</th>
+                    <th class="py-1.5 pl-1.5 text-right font-medium">平均房屋坪</th>
                   </tr>
                 </thead>
                 <tbody id="ovProjTbody" class="divide-y divide-[var(--card-border)]"></tbody>
@@ -589,15 +590,14 @@
             <label class="flex items-center gap-1.5">
               <span class="text-[var(--muted-foreground)] font-medium">彙總指標</span>
               <select id="pvMetric" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)]">
-                <option value="unitMed" selected>單價中位數 (萬/坪)</option>
-                <option value="unitMean">單價平均 (萬/坪)</option>
+                <option value="unitMean" selected>平均單價 (萬/坪)</option>
                 <option value="count">成交筆數</option>
-                <option value="totMed">總價中位數 (萬)</option>
-                <option value="hpMed">純房價中位數 (萬)</option>
-                <option value="pingMed">純房屋坪中位</option>
+                <option value="totMean">平均總價 (萬)</option>
+                <option value="hpMean">純房平均價 (萬)</option>
+                <option value="pingMean">平均房屋坪數(不含車位)</option>
                 <option value="mainRatioAvg">主建物佔比平均 (%)</option>
-                <option value="parkMed">車位單價中位 (萬)</option>
-                <option value="sumBillion">總成交額 (億元)</option>
+                <option value="parkMean">平均車位單價 (萬)</option>
+                <option value="sumBillion">總銷售額 (億元)</option>
               </select>
             </label>
           </div>
@@ -774,13 +774,13 @@
       ovAreaSort: 'unit',
       ovTimeMode: 'year',
       ovDim: 'room',
-      ovProjSort: 'count',
+      ovProjSort: 'sales',
       ovProjSearch: '',
       scXAxis: 'houseArea',
       scColorBy: 'bench',
       pvRow: 'area',
       pvCol: 'yr',
-      pvMetric: 'unitMed',
+      pvMetric: 'unitMean',
       pvHeat: true,
       tblSearch: '',
       tblSort: 'ymDesc',
@@ -899,13 +899,13 @@
         const pkVals = FILTERED.filter(r => r.parkUnit > 0).map(r => r.parkUnit);
         const projs = new Set(FILTERED.map(r => r.projI)).size;
 
-        document.getElementById('kpiUnit').textContent = fmt(u.med, 2) + ' 萬';
+        document.getElementById('kpiUnit').textContent = fmt(u.mean, 2) + ' 萬';
         document.getElementById('kpiUnitIqr').textContent = `Q1 ${fmt(u.q1, 1)}–Q3 ${fmt(u.q3, 1)}`;
-        document.getElementById('kpiTot').textContent = fmt(t.med, 0) + ' 萬';
-        document.getElementById('kpiHouseP').textContent = `純房 ${fmt(hp.med, 0)}萬`;
-        document.getElementById('kpiPing').textContent = fmt(pg.med, 1) + ' 坪';
+        document.getElementById('kpiTot').textContent = fmt(t.mean, 0) + ' 萬';
+        document.getElementById('kpiHouseP').textContent = `純房均 ${fmt(hp.mean, 0)}萬`;
+        document.getElementById('kpiPing').textContent = fmt(pg.mean, 1) + ' 坪';
         document.getElementById('kpiMainR').textContent = mrVals.length ? `主建 ${fmt(quickStats(mrVals).mean, 1)}%` : '';
-        document.getElementById('kpiPark').textContent = pkVals.length ? fmt(quickStats(pkVals).med, 0) + ' 萬' : '-';
+        document.getElementById('kpiPark').textContent = pkVals.length ? fmt(quickStats(pkVals).mean, 0) + ' 萬' : '-';
         document.getElementById('kpiProjN').textContent = `${projs} 個建案`;
       }
 
@@ -958,9 +958,9 @@
       }));
       if (!rows.length) { el.innerHTML = `<div class="py-10 text-center text-xs text-[var(--muted-foreground)]">無符合條件資料</div>`; return; }
 
-      if (state.ovAreaSort === 'unit') rows.sort((a, b) => b.u.med - a.u.med);
+      if (state.ovAreaSort === 'unit') rows.sort((a, b) => b.u.mean - a.u.mean);
       else if (state.ovAreaSort === 'count') rows.sort((a, b) => b.n - a.n);
-      else rows.sort((a, b) => b.t.med - a.t.med);
+      else rows.sort((a, b) => b.t.mean - a.t.mean);
 
       const pal = getPal();
       const maxU = Math.max(100, Math.ceil(Math.max(...rows.map(r => r.u.q3)) / 10) * 10 + 10);
@@ -981,7 +981,7 @@
       rows.forEach((r, i) => {
         const cy = top + i * rowH + rowH / 2;
         const selected = state.cfAreas.has(r.areaI);
-        const col = r.u.med >= 85 ? pal[4] : (r.u.med >= 65 ? pal[0] : (r.u.med >= 45 ? pal[2] : pal[1]));
+        const col = r.u.mean >= 85 ? pal[4] : (r.u.mean >= 65 ? pal[0] : (r.u.mean >= 45 ? pal[2] : pal[1]));
         const bw = Math.max(4, sx(r.u.q3) - sx(r.u.q1));
         svg += `
           <g class="ov-area-row cursor-pointer" data-ai="${r.areaI}">
@@ -989,8 +989,8 @@
             <text x="${left - 6}" y="${cy + 3.5}" text-anchor="end" fill="${selected ? pal[0] : fg}" font-size="11" font-weight="${selected ? 700 : 500}">${r.name}</text>
             <line x1="${sx(r.u.min)}" y1="${cy}" x2="${sx(r.u.max)}" y2="${cy}" stroke="${col}" stroke-width="1.2" stroke-opacity="0.45" />
             <rect x="${sx(r.u.q1)}" y="${cy - 5.5}" width="${bw}" height="11" rx="2.5" fill="${col}" fill-opacity="0.82" />
-            <line x1="${sx(r.u.med)}" y1="${cy - 6.5}" x2="${sx(r.u.med)}" y2="${cy + 6.5}" stroke="${fg}" stroke-width="2" />
-            <text x="${W - right + 6}" y="${cy + 3.5}" fill="${fg}" font-size="10.5" font-weight="600">${fmt(r.u.med, 1)}萬</text>
+            <line x1="${sx(r.u.mean)}" y1="${cy - 6.5}" x2="${sx(r.u.mean)}" y2="${cy + 6.5}" stroke="${fg}" stroke-width="2" />
+            <text x="${W - right + 6}" y="${cy + 3.5}" fill="${fg}" font-size="10.5" font-weight="600">${fmt(r.u.mean, 1)}萬</text>
             <text x="${W - 4}" y="${cy + 3.5}" text-anchor="end" fill="${muted}" font-size="10">(${r.n})</text>
           </g>`;
       });
@@ -1002,8 +1002,8 @@
         node.onclick = () => toggleSet(state.cfAreas, ai);
         node.onmousemove = e => showTip(e, `
           <div class="font-bold">${r.name}（${r.n.toLocaleString()} 筆）</div>
-          <div class="tabular-nums mt-0.5">單價中位：<b>${fmt(r.u.med, 2)} 萬</b>（Q1 ${fmt(r.u.q1,1)}–Q3 ${fmt(r.u.q3,1)}）</div>
-          <div class="tabular-nums">總價中位：<b>${fmt(r.t.med, 0)} 萬</b></div>
+          <div class="tabular-nums mt-0.5">平均單價：<b>${fmt(r.u.mean, 2)} 萬</b>（Q1 ${fmt(r.u.q1,1)}–Q3 ${fmt(r.u.q3,1)}）</div>
+          <div class="tabular-nums">平均總價：<b>${fmt(r.t.mean, 0)} 萬</b></div>
           <div class="text-[11px] text-[var(--muted-foreground)] mt-1">點擊切換交叉篩選此商圈</div>`);
         node.onmouseleave = hideTip;
       });
@@ -1022,7 +1022,7 @@
       const pts = keys.map(k => {
         const list = grp.get(k) || [];
         const u = list.length ? quickStats(list.map(x => x.unit)) : null;
-        return { k, label: byEvent ? EVENTS[k] : String(k), n: list.length, med: u ? u.med : null };
+        return { k, label: byEvent ? EVENTS[k] : String(k), n: list.length, avg: u ? u.mean : null };
       }).filter(p => !byEvent || p.n > 0);
 
       if (!pts.length) { el.innerHTML = `<div class="w-full text-center text-xs text-[var(--muted-foreground)]">無資料</div>`; return; }
@@ -1035,7 +1035,7 @@
       const W = 540, H = 205, pad = { l: 38, r: 36, t: 14, b: byEvent ? 46 : 24 };
       const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
       const maxN = Math.max(10, ...pts.map(p => p.n));
-      const maxU = Math.max(50, Math.ceil(Math.max(...pts.map(p => p.med || 0)) / 10) * 10 + 10);
+      const maxU = Math.max(50, Math.ceil(Math.max(...pts.map(p => p.avg || 0)) / 10) * 10 + 10);
       const stepW = pw / pts.length;
       const bw = Math.max(8, Math.min(24, stepW * 0.56));
 
@@ -1069,16 +1069,16 @@
       // Median price line
       let path = '', broken = true;
       pts.forEach((p, i) => {
-        if (p.med == null) { broken = true; return; }
+        if (p.avg == null) { broken = true; return; }
         const cx = pad.l + (i + 0.5) * stepW;
-        path += `${broken ? 'M' : 'L'}${cx.toFixed(1)},${syU(p.med).toFixed(1)} `;
+        path += `${broken ? 'M' : 'L'}${cx.toFixed(1)},${syU(p.avg).toFixed(1)} `;
         broken = false;
       });
       if (path) svg += `<path d="${path}" fill="none" stroke="${pal[4]}" stroke-width="2.2" />`;
       pts.forEach((p, i) => {
-        if (p.med == null) return;
+        if (p.avg == null) return;
         const cx = pad.l + (i + 0.5) * stepW;
-        svg += `<circle class="ov-time-item cursor-pointer" data-k="${p.k}" cx="${cx}" cy="${syU(p.med)}" r="3.5" fill="${pal[4]}" stroke="${cssVar('--card') || '#111'}" stroke-width="1.3" />`;
+        svg += `<circle class="ov-time-item cursor-pointer" data-k="${p.k}" cx="${cx}" cy="${syU(p.avg)}" r="3.5" fill="${pal[4]}" stroke="${cssVar('--card') || '#111'}" stroke-width="1.3" />`;
       });
 
       el.innerHTML = `<svg width="100%" viewBox="0 0 ${W} ${H}" class="select-none">${svg}</svg>`;
@@ -1089,7 +1089,7 @@
         node.onmousemove = e => showTip(e, `
           <div class="font-bold">${byEvent ? p.label : p.label + ' 年'}</div>
           <div class="tabular-nums">成交筆數：<b>${p.n.toLocaleString()} 筆</b></div>
-          <div class="tabular-nums">單價中位：<b>${p.med != null ? fmt(p.med, 2) + ' 萬/坪' : '-'}</b></div>
+          <div class="tabular-nums">平均單價：<b>${p.avg != null ? fmt(p.avg, 2) + ' 萬/坪' : '-'}</b></div>
           <div class="text-[11px] text-[var(--muted-foreground)] mt-1">點擊交叉篩選此${byEvent ? '事件' : '年度'}</div>`);
         node.onmouseleave = hideTip;
       });
@@ -1119,7 +1119,7 @@
           <div class="ov-dim-row cursor-pointer p-1.5 rounded-lg transition ${sel ? 'bg-[var(--primary)]/15 ring-1 ring-[var(--primary)]' : 'hover:bg-[var(--secondary)]/50'}" data-idx="${b.idx}">
             <div class="flex justify-between text-xs tabular-nums mb-1">
               <span class="font-medium">${b.lbl}</span>
-              <span><b>${b.list.length.toLocaleString()}</b> 筆 (${fmt(pct, 1)}%)・中位 <b>${fmt(u.med, 1)}萬</b></span>
+              <span><b>${b.list.length.toLocaleString()}</b> 筆 (${fmt(pct, 1)}%)・均價 <b>${fmt(u.mean, 1)}萬</b></span>
             </div>
             <div class="w-full h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
               <div class="h-full rounded-full" style="width:${b.list.length / maxN * 100}%; background:${sel ? pal[4] : pal[i % pal.length]}"></div>
@@ -1143,19 +1143,20 @@
         const p = PROJECTS[pi];
         return {
           pi, name: p[0], area: AREAS[p[1]], n: rows.length,
-          uMed: quickStats(rows.map(x => x.unit)).med,
-          tMed: quickStats(rows.map(x => x.tot)).med,
-          pMed: quickStats(rows.map(x => x.houseArea)).med,
-          maxYr: Math.max(...rows.map(x => x.yr)),
+          uAvg: quickStats(rows.map(x => x.unit)).mean,
+          tAvg: quickStats(rows.map(x => x.tot)).mean,
+          pAvg: quickStats(rows.map(x => x.houseArea)).mean,
+          salesB: rows.reduce((s, x) => s + x.tot, 0) / 10000,
           isBench: rows.some(x => x.isBench)
         };
       });
       if (q) list = list.filter(x => x.name.toLowerCase().includes(q) || x.area.toLowerCase().includes(q));
 
-      if (state.ovProjSort === 'count') list.sort((a, b) => b.n - a.n);
-      else if (state.ovProjSort === 'unitDesc') list.sort((a, b) => b.uMed - a.uMed);
-      else if (state.ovProjSort === 'unitAsc') list.sort((a, b) => a.uMed - b.uMed);
-      else list.sort((a, b) => b.tMed - a.tMed);
+      if (state.ovProjSort === 'sales') list.sort((a, b) => b.salesB - a.salesB);
+      else if (state.ovProjSort === 'count') list.sort((a, b) => b.n - a.n);
+      else if (state.ovProjSort === 'unitDesc') list.sort((a, b) => b.uAvg - a.uAvg);
+      else if (state.ovProjSort === 'unitAsc') list.sort((a, b) => a.uAvg - b.uAvg);
+      else list.sort((a, b) => b.tAvg - a.tAvg);
 
       if (!list.length) {
         tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-[var(--muted-foreground)]">無符合建案</td></tr>`;
@@ -1169,11 +1170,11 @@
               ${x.isBench ? '<span class="inline-block w-1.5 h-1.5 rounded-full bg-[var(--warning)] mr-1"></span>' : ''}${x.name}
             </td>
             <td class="py-1.5 px-1.5 text-[var(--muted-foreground)] whitespace-nowrap">${x.area}</td>
+            <td class="py-1.5 px-1.5 text-right font-semibold">${fmt(x.salesB, 1)}億</td>
             <td class="py-1.5 px-1.5 text-right">${x.n}</td>
-            <td class="py-1.5 px-1.5 text-right font-semibold text-[var(--primary)]">${fmt(x.uMed, 1)}</td>
-            <td class="py-1.5 px-1.5 text-right">${fmt(x.tMed, 0)}萬</td>
-            <td class="py-1.5 px-1.5 text-right">${fmt(x.pMed, 1)}坪</td>
-            <td class="py-1.5 pl-1.5 text-right text-[var(--muted-foreground)]">${x.maxYr}</td>
+            <td class="py-1.5 px-1.5 text-right font-semibold text-[var(--primary)]">${fmt(x.uAvg, 2)}</td>
+            <td class="py-1.5 px-1.5 text-right">${fmt(x.tAvg, 0)}萬</td>
+            <td class="py-1.5 pl-1.5 text-right">${fmt(x.pAvg, 1)}坪</td>
           </tr>`;
       }).join('');
       tbody.querySelectorAll('.ov-proj-row').forEach(tr => {
@@ -1201,8 +1202,8 @@
         d.forEach(r => { if (!byYr.has(r.yr)) byYr.set(r.yr, []); byYr.get(r.yr).push(r); });
         const yrs = Array.from(byYr.keys()).sort((a, b) => a - b);
         const firstY = yrs[0], lastY = yrs[yrs.length - 1];
-        const uFirst = quickStats(byYr.get(firstY).map(x => x.unit)).med;
-        const uLast = quickStats(byYr.get(lastY).map(x => x.unit)).med;
+        const uFirst = quickStats(byYr.get(firstY).map(x => x.unit)).mean;
+        const uLast = quickStats(byYr.get(lastY).map(x => x.unit)).mean;
         const peakY = yrs.reduce((a, b) => byYr.get(b).length > byYr.get(a).length ? b : a, yrs[0]);
 
         nar.innerHTML = `
@@ -1221,9 +1222,9 @@
             </div>
           </div>
           <div class="space-y-2 text-xs leading-relaxed text-[var(--muted-foreground)]">
-            <p><strong class="text-[var(--foreground)]">1. 合宜宅與重劃起飛期（101–107年）：</strong>101年浮洲合宜宅大量揭露使全區中位單價壓在 18.2 萬；106–107年江翠北側重劃區 4 字頭破盤價搶市，帶動成交量回升並開啟小宅化趨勢。</p>
+            <p><strong class="text-[var(--foreground)]">1. 合宜宅與重劃起飛期（101–107年）：</strong>101年浮洲合宜宅大量揭露拉低全區平均單價至 2 字頭初；106–107年江翠北側重劃區 4 字頭破盤價搶市，帶動成交量回升並開啟小宅化趨勢。</p>
             <p><strong class="text-[var(--foreground)]">2. 低利與政策博弈期（108–112年）：</strong>即便歷經房地合一稅 2.0、預售屋禁止換約與平均地權條例三讀，板橋剛性買盤仍推升單價由 48.5 萬突破至 67.2 萬。</p>
-            <p><strong class="text-[var(--foreground)]">3. 新青安爆量與限貸量縮價挺（113–115年）：</strong>新青安與 Tpark／江翠核心高價案推升中位數衝破 77～86 萬；919 限貸令後量能降溫，但單價未見鬆動，115年「放寬第二戶限制」後高價案持續創高。</p>
+            <p><strong class="text-[var(--foreground)]">3. 新青安爆量與限貸量縮價挺（113–115年）：</strong>新青安與 Tpark／江翠核心高價案推升平均單價衝破 77～88 萬；919 限貸令後量能降溫，但單價未見鬆動，115年「放寬第二戶限制」後高價案持續創高。</p>
           </div>
           <div class="p-2.5 rounded-lg bg-[var(--secondary)]/50 text-xs">
             <strong>互動提示：</strong>點擊右側任一政策事件列，可立即將全站交叉篩選至該政策時期。
@@ -1233,14 +1234,14 @@
         const evRows = EVENTS.map((ev, i) => {
           const sub = d.filter(r => r.evI === i);
           if (!sub.length) return null;
-          return { i, ev, n: sub.length, u: quickStats(sub.map(x => x.unit)).med, t: quickStats(sub.map(x => x.tot)).med, p: quickStats(sub.map(x => x.houseArea)).med };
+          return { i, ev, n: sub.length, u: quickStats(sub.map(x => x.unit)).mean, t: quickStats(sub.map(x => x.tot)).mean, p: quickStats(sub.map(x => x.houseArea)).mean };
         }).filter(Boolean);
         vis.innerHTML = `
           <div class="text-xs font-bold pb-2 shrink-0">歷次房市政策事件期間量價對照（點擊事件交叉篩選）</div>
           <div class="flex-1 min-h-0 overflow-y-auto thin-scroll">
             <table class="w-full text-xs text-left border-collapse tabular-nums">
               <thead class="sticky top-0 bg-[var(--card)] border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                <tr><th class="py-1.5 pr-2">政策事件階段</th><th class="py-1.5 px-2 text-right">筆數</th><th class="py-1.5 px-2 text-right">單價中位</th><th class="py-1.5 px-2 text-right">總價中位</th><th class="py-1.5 pl-2 text-right">純房坪中位</th></tr>
+                <tr><th class="py-1.5 pr-2">政策事件階段</th><th class="py-1.5 px-2 text-right">筆數</th><th class="py-1.5 px-2 text-right">平均單價</th><th class="py-1.5 px-2 text-right">平均總價</th><th class="py-1.5 pl-2 text-right">平均房屋坪</th></tr>
               </thead>
               <tbody class="divide-y divide-[var(--card-border)]">
                 ${evRows.map(r => `
@@ -1266,13 +1267,13 @@
           return {
             ai, name: AREAS[ai], n: rows.length,
             u: quickStats(rows.map(x => x.unit)),
-            t: quickStats(rows.map(x => x.tot)).med,
-            hp: quickStats(rows.map(x => x.hp)).med,
-            pg: quickStats(rows.map(x => x.houseArea)).med,
+            t: quickStats(rows.map(x => x.tot)).mean,
+            hp: quickStats(rows.map(x => x.hp)).mean,
+            pg: quickStats(rows.map(x => x.houseArea)).mean,
             mr: mrs.length ? quickStats(mrs).mean : null,
-            pk: pks.length ? quickStats(pks).med : null
+            pk: pks.length ? quickStats(pks).mean : null
           };
-        }).sort((a, b) => b.u.med - a.u.med);
+        }).sort((a, b) => b.u.mean - a.u.mean);
 
         const topA = list[0], botA = list[list.length - 1];
         nar.innerHTML = `
@@ -1283,11 +1284,11 @@
           <div class="grid grid-cols-2 gap-2 text-xs tabular-nums">
             <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
               <div class="text-[var(--muted-foreground)]">最高單價商圈</div>
-              <div class="text-sm font-bold mt-0.5 text-[var(--primary)]">${topA.name}（${fmt(topA.u.med,1)}萬）</div>
+              <div class="text-sm font-bold mt-0.5 text-[var(--primary)]">${topA.name}（${fmt(topA.u.mean,1)}萬）</div>
             </div>
             <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
               <div class="text-[var(--muted-foreground)]">最親民單價商圈</div>
-              <div class="text-sm font-bold mt-0.5">${botA.name}（${fmt(botA.u.med,1)}萬）</div>
+              <div class="text-sm font-bold mt-0.5">${botA.name}（${fmt(botA.u.mean,1)}萬）</div>
             </div>
           </div>
           <div class="space-y-2 text-xs leading-relaxed text-[var(--muted-foreground)]">
@@ -1303,9 +1304,9 @@
               <thead class="sticky top-0 bg-[var(--card)] border-b border-[var(--border)] text-[var(--muted-foreground)]">
                 <tr>
                   <th class="py-1.5 pr-2">商圈</th><th class="py-1.5 px-1.5 text-right">筆數</th>
-                  <th class="py-1.5 px-1.5 text-right">單價中位</th><th class="py-1.5 px-1.5 text-right">Q1–Q3</th>
-                  <th class="py-1.5 px-1.5 text-right">含車總價</th><th class="py-1.5 px-1.5 text-right">純房價</th>
-                  <th class="py-1.5 px-1.5 text-right">純房坪</th><th class="py-1.5 px-1.5 text-right">主建%</th>
+                  <th class="py-1.5 px-1.5 text-right">平均單價</th><th class="py-1.5 px-1.5 text-right">Q1–Q3</th>
+                  <th class="py-1.5 px-1.5 text-right">平均總價</th><th class="py-1.5 px-1.5 text-right">純房均價</th>
+                  <th class="py-1.5 px-1.5 text-right">平均房屋坪</th><th class="py-1.5 px-1.5 text-right">主建%</th>
                   <th class="py-1.5 pl-1.5 text-right">車位價</th>
                 </tr>
               </thead>
@@ -1314,7 +1315,7 @@
                   <tr class="rep-area-row cursor-pointer ${state.cfAreas.has(r.ai) ? 'bg-[var(--primary)]/15' : 'hover:bg-[var(--secondary)]/40'}" data-ai="${r.ai}">
                     <td class="py-1.5 pr-2 font-medium whitespace-nowrap">${r.name}</td>
                     <td class="py-1.5 px-1.5 text-right">${r.n.toLocaleString()}</td>
-                    <td class="py-1.5 px-1.5 text-right font-semibold text-[var(--primary)]">${fmt(r.u.med,1)}</td>
+                    <td class="py-1.5 px-1.5 text-right font-semibold text-[var(--primary)]">${fmt(r.u.mean,1)}</td>
                     <td class="py-1.5 px-1.5 text-right text-[var(--muted-foreground)]">${fmt(r.u.q1,0)}–${fmt(r.u.q3,0)}</td>
                     <td class="py-1.5 px-1.5 text-right">${fmt(r.t,0)}萬</td>
                     <td class="py-1.5 px-1.5 text-right">${fmt(r.hp,0)}萬</td>
@@ -1331,8 +1332,8 @@
         // 指標個案溢價剖析
         const b1 = d.filter(r => r.isBench);
         const b0 = d.filter(r => !r.isBench);
-        const u1 = b1.length ? quickStats(b1.map(x => x.unit)).med : 0;
-        const u0 = b0.length ? quickStats(b0.map(x => x.unit)).med : 0;
+        const u1 = b1.length ? quickStats(b1.map(x => x.unit)).mean : 0;
+        const u0 = b0.length ? quickStats(b0.map(x => x.unit)).mean : 0;
         const prem = u0 > 0 ? ((u1 - u0) / u0 * 100) : 0;
 
         nar.innerHTML = `
@@ -1342,12 +1343,12 @@
           </div>
           <div class="grid grid-cols-3 gap-2 text-xs tabular-nums">
             <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
-              <div class="text-[var(--muted-foreground)]">指標個案中位</div>
+              <div class="text-[var(--muted-foreground)]">指標個案均價</div>
               <div class="text-sm font-bold text-[var(--primary)] mt-0.5">${fmt(u1,1)} 萬</div>
               <div class="text-[11px] text-[var(--muted-foreground)]">${b1.length.toLocaleString()} 筆</div>
             </div>
             <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
-              <div class="text-[var(--muted-foreground)]">一般個案中位</div>
+              <div class="text-[var(--muted-foreground)]">一般個案均價</div>
               <div class="text-sm font-bold mt-0.5">${fmt(u0,1)} 萬</div>
               <div class="text-[11px] text-[var(--muted-foreground)]">${b0.length.toLocaleString()} 筆</div>
             </div>
@@ -1367,16 +1368,16 @@
         (b1.length ? b1 : d).forEach(r => { if (!pGrp.has(r.projI)) pGrp.set(r.projI, []); pGrp.get(r.projI).push(r); });
         const pList = Array.from(pGrp.entries()).map(([pi, rows]) => ({
           pi, name: PROJECTS[pi][0], area: AREAS[PROJECTS[pi][1]], n: rows.length,
-          u: quickStats(rows.map(x => x.unit)), t: quickStats(rows.map(x => x.tot)).med,
-          pg: quickStats(rows.map(x => x.houseArea)).med, yrs: `${Math.min(...rows.map(x=>x.yr))}–${Math.max(...rows.map(x=>x.yr))}`
-        })).sort((a, b) => b.u.med - a.u.med);
+          u: quickStats(rows.map(x => x.unit)), t: quickStats(rows.map(x => x.tot)).mean,
+          pg: quickStats(rows.map(x => x.houseArea)).mean, yrs: `${Math.min(...rows.map(x=>x.yr))}–${Math.max(...rows.map(x=>x.yr))}`
+        })).sort((a, b) => b.u.mean - a.u.mean);
 
         vis.innerHTML = `
-          <div class="text-xs font-bold pb-2 shrink-0">${b1.length ? '指標個案排行（依單價中位數高→低，點擊交叉篩選）' : '建案單價排行'}</div>
+          <div class="text-xs font-bold pb-2 shrink-0">${b1.length ? '指標個案排行（依平均單價高→低，點擊交叉篩選）' : '建案平均單價排行'}</div>
           <div class="flex-1 min-h-0 overflow-auto thin-scroll">
             <table class="w-full text-xs text-left border-collapse tabular-nums">
               <thead class="sticky top-0 bg-[var(--card)] border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                <tr><th class="py-1.5 pr-2">建案名稱</th><th class="py-1.5 px-2">商圈</th><th class="py-1.5 px-2 text-right">筆數</th><th class="py-1.5 px-2 text-right">單價中位</th><th class="py-1.5 px-2 text-right">最高單價</th><th class="py-1.5 px-2 text-right">總價中位</th><th class="py-1.5 pl-2 text-right">揭露年度</th></tr>
+                <tr><th class="py-1.5 pr-2">建案名稱</th><th class="py-1.5 px-2">商圈</th><th class="py-1.5 px-2 text-right">筆數</th><th class="py-1.5 px-2 text-right">平均單價</th><th class="py-1.5 px-2 text-right">最高單價</th><th class="py-1.5 px-2 text-right">平均總價</th><th class="py-1.5 pl-2 text-right">揭露年度</th></tr>
               </thead>
               <tbody class="divide-y divide-[var(--card-border)]">
                 ${pList.slice(0, 40).map(x => `
@@ -1384,7 +1385,7 @@
                     <td class="py-1.5 pr-2 font-medium">${x.name}</td>
                     <td class="py-1.5 px-2 text-[var(--muted-foreground)]">${x.area}</td>
                     <td class="py-1.5 px-2 text-right">${x.n}</td>
-                    <td class="py-1.5 px-2 text-right font-semibold text-[var(--primary)]">${fmt(x.u.med, 2)}</td>
+                    <td class="py-1.5 px-2 text-right font-semibold text-[var(--primary)]">${fmt(x.u.mean, 2)}</td>
                     <td class="py-1.5 px-2 text-right">${fmt(x.u.max, 2)}</td>
                     <td class="py-1.5 px-2 text-right">${fmt(x.t, 0)}萬</td>
                     <td class="py-1.5 pl-2 text-right text-[var(--muted-foreground)]">${x.yrs}</td>
@@ -1399,13 +1400,13 @@
         const flRows = FLOOR_CATS.map((lbl, i) => {
           const sub = d.filter(r => r.floorI === i);
           if (!sub.length) return null;
-          return { i, lbl, n: sub.length, u: quickStats(sub.map(x => x.unit)).med, p: quickStats(sub.map(x => x.houseArea)).med, t: quickStats(sub.map(x => x.tot)).med };
+          return { i, lbl, n: sub.length, u: quickStats(sub.map(x => x.unit)).mean, p: quickStats(sub.map(x => x.houseArea)).mean, t: quickStats(sub.map(x => x.tot)).mean };
         }).filter(Boolean);
 
         const rmRows = ROOMS.map((lbl, i) => {
           const sub = d.filter(r => r.rmI === i);
           if (!sub.length) return null;
-          return { i, lbl, n: sub.length, u: quickStats(sub.map(x => x.unit)).med, p: quickStats(sub.map(x => x.houseArea)).med, t: quickStats(sub.map(x => x.tot)).med };
+          return { i, lbl, n: sub.length, u: quickStats(sub.map(x => x.unit)).mean, p: quickStats(sub.map(x => x.houseArea)).mean, t: quickStats(sub.map(x => x.tot)).mean };
         }).filter(Boolean);
 
         nar.innerHTML = `
@@ -1426,7 +1427,7 @@
               <div class="flex-1 min-h-0 overflow-auto thin-scroll">
                 <table class="w-full text-xs text-left border-collapse tabular-nums">
                   <thead class="sticky top-0 bg-[var(--card)] border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                    <tr><th class="py-1">樓層級距</th><th class="py-1 text-right">筆數</th><th class="py-1 text-right">單價中位</th><th class="py-1 text-right">純房坪中位</th><th class="py-1 text-right">總價中位</th></tr>
+                    <tr><th class="py-1">樓層級距</th><th class="py-1 text-right">筆數</th><th class="py-1 text-right">平均單價</th><th class="py-1 text-right">平均房屋坪</th><th class="py-1 text-right">平均總價</th></tr>
                   </thead>
                   <tbody class="divide-y divide-[var(--card-border)]">
                     ${flRows.map(r => `
@@ -1444,7 +1445,7 @@
               <div class="flex-1 min-h-0 overflow-auto thin-scroll">
                 <table class="w-full text-xs text-left border-collapse tabular-nums">
                   <thead class="sticky top-0 bg-[var(--card)] border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                    <tr><th class="py-1">房型</th><th class="py-1 text-right">筆數</th><th class="py-1 text-right">單價中位</th><th class="py-1 text-right">純房坪中位</th><th class="py-1 text-right">總價中位</th></tr>
+                    <tr><th class="py-1">房型</th><th class="py-1 text-right">筆數</th><th class="py-1 text-right">平均單價</th><th class="py-1 text-right">平均房屋坪</th><th class="py-1 text-right">平均總價</th></tr>
                   </thead>
                   <tbody class="divide-y divide-[var(--card-border)]">
                     ${rmRows.map(r => `
@@ -1499,7 +1500,7 @@
         cancels.forEach(r => { if (!pMap.has(r.projI)) pMap.set(r.projI, []); pMap.get(r.projI).push(r); });
         const cpList = Array.from(pMap.entries()).map(([pi, rows]) => ({
           pi, name: PROJECTS[pi][0], area: AREAS[PROJECTS[pi][1]], n: rows.length,
-          u: quickStats(rows.map(x => x.unit)).med, t: quickStats(rows.map(x => x.tot)).med
+          u: quickStats(rows.map(x => x.unit)).mean, t: quickStats(rows.map(x => x.tot)).mean
         })).sort((a, b) => b.n - a.n);
 
         vis.innerHTML = `
@@ -1507,7 +1508,7 @@
           <div class="flex-1 min-h-0 overflow-auto thin-scroll">
             <table class="w-full text-xs text-left border-collapse tabular-nums">
               <thead class="sticky top-0 bg-[var(--card)] border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                <tr><th class="py-1.5 pr-2">建案名稱</th><th class="py-1.5 px-2">商圈</th><th class="py-1.5 px-2 text-right">解約筆數</th><th class="py-1.5 px-2 text-right">解約案單價中位</th><th class="py-1.5 pl-2 text-right">總價中位</th></tr>
+                <tr><th class="py-1.5 pr-2">建案名稱</th><th class="py-1.5 px-2">商圈</th><th class="py-1.5 px-2 text-right">解約筆數</th><th class="py-1.5 px-2 text-right">解約案平均單價</th><th class="py-1.5 pl-2 text-right">平均總價</th></tr>
               </thead>
               <tbody class="divide-y divide-[var(--card-border)]">
                 ${cpList.map(x => `
@@ -1530,9 +1531,9 @@
         match.forEach(r => { if (!grp.has(r.areaI)) grp.set(r.areaI, []); grp.get(r.areaI).push(r); });
         const recs = Array.from(grp.entries()).map(([ai, rows]) => ({
           ai, name: AREAS[ai], n: rows.length,
-          u: quickStats(rows.map(x => x.unit)).med,
-          t: quickStats(rows.map(x => x.tot)).med,
-          pg: quickStats(rows.map(x => x.houseArea)).med,
+          u: quickStats(rows.map(x => x.unit)).mean,
+          t: quickStats(rows.map(x => x.tot)).mean,
+          pg: quickStats(rows.map(x => x.houseArea)).mean,
           projs: new Set(rows.map(x => x.projI)).size
         })).sort((a, b) => b.n - a.n);
 
@@ -1576,9 +1577,9 @@
                   <span class="text-xs px-2 py-0.5 rounded bg-[var(--secondary)] tabular-nums">${r.n} 筆・${r.projs} 案</span>
                 </div>
                 <div class="grid grid-cols-3 gap-1.5 text-xs tabular-nums pt-1">
-                  <div><span class="text-[var(--muted-foreground)] block">總價中位</span><b>${fmt(r.t,0)}萬</b></div>
-                  <div><span class="text-[var(--muted-foreground)] block">單價中位</span><b class="text-[var(--primary)]">${fmt(r.u,1)}萬</b></div>
-                  <div><span class="text-[var(--muted-foreground)] block">純房坪</span><b>${fmt(r.pg,1)}坪</b></div>
+                  <div><span class="text-[var(--muted-foreground)] block">平均總價</span><b>${fmt(r.t,0)}萬</b></div>
+                  <div><span class="text-[var(--muted-foreground)] block">平均單價</span><b class="text-[var(--primary)]">${fmt(r.u,1)}萬</b></div>
+                  <div><span class="text-[var(--muted-foreground)] block">平均房屋坪</span><b>${fmt(r.pg,1)}坪</b></div>
                 </div>
               </div>`).join('') : `<div class="col-span-full py-10 text-center text-xs text-[var(--muted-foreground)]">此條件無符合成交紀錄，請調高預算上限或調整左側年度範圍。</div>`}
           </div>`;
@@ -1689,9 +1690,9 @@
         const u = quickStats(rows.map(x => x.unit));
         const t = quickStats(rows.map(x => x.tot));
         const p = quickStats(rows.map(x => x.houseArea));
-        areaSummary.set(name, { n: rows.length, uMed: u.med, tMed: t.med, pMed: p.med });
-        if (u.med < aUmin) aUmin = u.med;
-        if (u.med > aUmax) aUmax = u.med;
+        areaSummary.set(name, { n: rows.length, uAvg: u.mean, tAvg: t.mean, pAvg: p.mean });
+        if (u.mean < aUmin) aUmin = u.mean;
+        if (u.mean > aUmax) aUmax = u.mean;
       });
       if (!isFinite(aUmin)) { aUmin = 40; aUmax = 120; }
       if (aUmax <= aUmin) aUmax = aUmin + 10;
@@ -1725,7 +1726,7 @@
           let fillCol = '#22c55e';
           let fillOp = hasData ? (sel ? 0.34 : 0.16) : 0.04;
           if (osmPolyMode === 'heat' && hasData) {
-            const hc = heatColor((st.uMed - aUmin) / (aUmax - aUmin));
+            const hc = heatColor((st.uAvg - aUmin) / (aUmax - aUmin));
             strokeCol = hc;
             fillCol = hc;
             fillOp = sel ? 0.42 : 0.25;
@@ -1750,8 +1751,8 @@
             <div style="font-weight:700;margin-bottom:2px;">${aName}（${obj.villages.length} 里）</div>
             <div style="opacity:0.75;font-size:11px;margin-bottom:4px;">${vListPreview}</div>
             ${hasData
-              ? `<div class="tabular-nums">成交：<b>${st.n.toLocaleString()} 筆</b>｜單價中位：<b>${fmt(st.uMed,1)} 萬/坪</b></div>
-                 <div class="tabular-nums">總價中位：<b>${fmt(st.tMed,0)} 萬</b>｜純房坪：<b>${fmt(st.pMed,1)} 坪</b></div>`
+              ? `<div class="tabular-nums">成交：<b>${st.n.toLocaleString()} 筆</b>｜平均單價：<b>${fmt(st.uAvg,1)} 萬/坪</b></div>
+                 <div class="tabular-nums">平均總價：<b>${fmt(st.tAvg,0)} 萬</b>｜平均房屋坪：<b>${fmt(st.pAvg,1)} 坪</b></div>`
               : `<div style="opacity:0.65">目前篩選範圍無成交資料</div>`}
             <div style="opacity:0.65;font-size:11px;margin-top:4px;">點擊生活圈可即時交叉篩選全站</div>
           `, { className: 'osm-tip', sticky: true });
@@ -1770,7 +1771,7 @@
               interactive: false,
               icon: L.divIcon({
                 className: '',
-                html: `<div class="lc-label tabular-nums">${shortName} ${fmt(st.uMed,0)}萬</div>`,
+                html: `<div class="lc-label tabular-nums">${shortName} ${fmt(st.uAvg,1)}萬</div>`,
                 iconSize: [0, 0],
                 iconAnchor: [44, 10]
               })
@@ -1786,15 +1787,15 @@
         return {
           pi, name: p[0], area: AREAS[p[1]], lat: p[2], lng: p[3], addr: p[4],
           n: rows.length,
-          uMed: quickStats(rows.map(x => x.unit)).med,
-          tMed: quickStats(rows.map(x => x.tot)).med,
-          pMed: quickStats(rows.map(x => x.houseArea)).med,
+          uAvg: quickStats(rows.map(x => x.unit)).mean,
+          tAvg: quickStats(rows.map(x => x.tot)).mean,
+          pAvg: quickStats(rows.map(x => x.houseArea)).mean,
           isBench: rows.some(x => x.isBench)
         };
       });
 
       const scaleEl = document.getElementById('geoColorScale');
-      const uVals = items.map(x => x.uMed);
+      const uVals = items.map(x => x.uAvg);
       const uMin = uVals.length ? Math.min(...uVals) : aUmin;
       const uMax = uVals.length ? Math.max(uMin + 10, ...uVals) : aUmax;
       const maxN = items.length ? Math.max(1, ...items.map(x => x.n)) : 1;
@@ -1805,7 +1806,7 @@
           if (!it.lat || !it.lng) return;
           if (!boundsPts.length || state.cfProjs.size > 0) boundsPts.push([it.lat, it.lng]);
           const rad = Math.max(5, Math.min(18, 5 + Math.sqrt(it.n / maxN) * 13));
-          const col = heatColor((it.uMed - uMin) / (uMax - uMin));
+          const col = heatColor((it.uAvg - uMin) / (uMax - uMin));
           const sel = state.cfProjs.has(it.pi);
 
           const mk = L.circleMarker([it.lat, it.lng], {
@@ -1819,8 +1820,8 @@
           mk.bindTooltip(`
             <div style="font-weight:700;margin-bottom:2px;">${it.isBench ? '★ ' : ''}${it.name}</div>
             <div style="opacity:0.75;font-size:11px;margin-bottom:4px;">${it.area}・${it.addr}</div>
-            <div class="tabular-nums">成交：<b>${it.n.toLocaleString()} 筆</b>｜單價：<b>${fmt(it.uMed,2)} 萬/坪</b></div>
-            <div class="tabular-nums">總價：<b>${fmt(it.tMed,0)} 萬</b>｜純房坪：<b>${fmt(it.pMed,1)} 坪</b></div>
+            <div class="tabular-nums">成交：<b>${it.n.toLocaleString()} 筆</b>｜平均單價：<b>${fmt(it.uAvg,2)} 萬/坪</b></div>
+            <div class="tabular-nums">平均總價：<b>${fmt(it.tAvg,0)} 萬</b>｜平均房屋坪：<b>${fmt(it.pAvg,1)} 坪</b></div>
             <div style="opacity:0.65;font-size:11px;margin-top:4px;">點擊泡泡可交叉篩選此建案</div>
           `, { className: 'osm-tip', sticky: true, direction: 'top', offset: [0, -8] });
 
@@ -1985,18 +1986,17 @@
     function calcMetric(rows, metric) {
       if (!rows || !rows.length) return null;
       if (metric === 'count') return rows.length;
-      if (metric === 'unitMed') return quickStats(rows.map(r => r.unit)).med;
       if (metric === 'unitMean') return quickStats(rows.map(r => r.unit)).mean;
-      if (metric === 'totMed') return quickStats(rows.map(r => r.tot)).med;
-      if (metric === 'hpMed') return quickStats(rows.map(r => r.hp)).med;
-      if (metric === 'pingMed') return quickStats(rows.map(r => r.houseArea)).med;
+      if (metric === 'totMean') return quickStats(rows.map(r => r.tot)).mean;
+      if (metric === 'hpMean') return quickStats(rows.map(r => r.hp)).mean;
+      if (metric === 'pingMean') return quickStats(rows.map(r => r.houseArea)).mean;
       if (metric === 'mainRatioAvg') {
         const v = rows.filter(r => r.mainRatio > 0).map(r => r.mainRatio);
         return v.length ? quickStats(v).mean : null;
       }
-      if (metric === 'parkMed') {
+      if (metric === 'parkMean') {
         const v = rows.filter(r => r.parkUnit > 0).map(r => r.parkUnit);
-        return v.length ? quickStats(v).med : null;
+        return v.length ? quickStats(v).mean : null;
       }
       if (metric === 'sumBillion') return rows.reduce((s, r) => s + r.tot, 0) / 10000;
       return null;
@@ -2005,8 +2005,8 @@
     function fmtMetric(v, metric) {
       if (v == null) return '';
       if (metric === 'count') return Math.round(v).toLocaleString();
-      if (metric === 'totMed' || metric === 'hpMed' || metric === 'parkMed') return fmt(v, 0);
-      if (metric === 'unitMed' || metric === 'unitMean' || metric === 'sumBillion') return fmt(v, 1);
+      if (metric === 'totMean' || metric === 'hpMean' || metric === 'parkMean') return fmt(v, 0);
+      if (metric === 'unitMean' || metric === 'sumBillion') return fmt(v, 1);
       if (metric === 'mainRatioAvg') return fmt(v, 1) + '%';
       return fmt(v, 1);
     }
