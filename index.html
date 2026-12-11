@@ -240,6 +240,9 @@
         <button data-view="table" class="nav-btn nav-idle w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-center justify-between cursor-pointer transition">
           <span>交易明細檢索</span><span class="opacity-70">明細</span>
         </button>
+        <button data-view="peers" class="nav-btn nav-idle w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-center justify-between cursor-pointer transition">
+          <span>同業競品與市場基準</span><span class="opacity-70 text-[var(--primary)] font-semibold">同業</span>
+        </button>
       </nav>
 
       <!-- Global Quick Scope -->
@@ -335,6 +338,7 @@
           <button data-view="geo" class="mnav-btn pill-idle text-xs px-2.5 py-1 rounded-md border whitespace-nowrap cursor-pointer">地圖</button>
           <button data-view="pivot" class="mnav-btn pill-idle text-xs px-2.5 py-1 rounded-md border whitespace-nowrap cursor-pointer">樞紐</button>
           <button data-view="table" class="mnav-btn pill-idle text-xs px-2.5 py-1 rounded-md border whitespace-nowrap cursor-pointer">明細</button>
+          <button data-view="peers" class="mnav-btn pill-idle text-xs px-2.5 py-1 rounded-md border whitespace-nowrap cursor-pointer">同業基準</button>
         </div>
       </div>
 
@@ -680,6 +684,26 @@
         </div>
       </section>
 
+
+      <!-- ==================== VIEW 6: PEER BENCHMARKS ==================== -->
+      <section id="view-peers" class="view-pane lg:h-full flex-col gap-3">
+        <!-- Sub-tabs & Meta badge -->
+        <div class="shrink-0 flex flex-wrap items-center justify-between gap-2 pb-0.5">
+          <div class="flex items-center gap-1.5 overflow-x-auto thin-scroll">
+            <button data-ptab="agencies" class="ptab-btn pill-active text-xs px-3 py-1.5 rounded-lg border cursor-pointer whitespace-nowrap">一、十大代銷板橋量能與實登稽核</button>
+            <button data-ptab="ntpc29" class="ptab-btn pill-idle text-xs px-3 py-1.5 rounded-lg border cursor-pointer whitespace-nowrap">二、新北 29 區熱區與熱銷榜</button>
+            <button data-ptab="pipeline" class="ptab-btn pill-idle text-xs px-3 py-1.5 rounded-lg border cursor-pointer whitespace-nowrap">三、板橋預推三案與線上競品</button>
+            <button data-ptab="history" class="ptab-btn pill-idle text-xs px-3 py-1.5 rounded-lg border cursor-pointer whitespace-nowrap">四、113–115 歷史趨勢與近 4 季觀點</button>
+          </div>
+          <div class="text-xs text-[var(--muted-foreground)] hidden xl:block">
+            資料基準：創意家12月 / 甲桂林11月 / 信義11月 / 新聯陽9月 / 海悅Q1 / 僑馥9月 × 自有實登即時聯動
+          </div>
+        </div>
+
+        <!-- Peer Dynamic Content Container -->
+        <div id="peersStage" class="lg:flex-1 lg:min-h-0 flex flex-col gap-3 lg:overflow-hidden"></div>
+      </section>
+
     </main>
   </div>
 
@@ -786,6 +810,11 @@
     const state = {
       view: 'overview',
       reportChap: 1,
+      peerTab: 'agencies',
+      peerAgencyMode: 'total',
+      peerNtpcSort: 'yrTr',
+      peerNtpcSearch: '',
+      peerHistAgency: 'ALL',
       // Scope
       yrMin: 101, yrMax: 115,
       resOnly: true,
@@ -2492,6 +2521,7 @@
       else if (state.view === 'report') renderReport();
       else if (state.view === 'geo') renderGeoAndScatter();
       else if (state.view === 'pivot') renderPivot();
+      else if (state.view === 'peers') renderPeers();
       else renderRawTable();
     }
 
@@ -3048,6 +3078,530 @@
       }
       syncFromGoogleSheet(false);
     })();
+
+  
+    // ================= PEER BENCHMARK MODULE =================
+    const PEER_DATA = {"meta": {"updated": "2026/12/11", "sources": "創意家 2026.12、甲桂林 2026.11、信義代銷 2026.11、新聯陽 115.09/06/03/114年終、海悅 2026Q1、僑馥建經 2026.02–09、國泰指數", "top10TotalYi": 4022.2, "top10PrevYi": 2966.6, "top10YoY": 35.6, "banqiaoTop10Yi": 307.7, "ntpcPresaleAvg1_7": 75.3, "ntpcPresaleAvg9": 72.4, "ntpcTransfer1_10": 39958, "ntpcTransfer1_10YoY": 2.1, "banqiaoYrTransfer": 6142, "banqiaoFirstReg": 3327, "banqiaoExisting5y": 74.0, "banqiaoExisting6y": 66.0}, "agencies": [{"rank": 1, "name": "新聯陽實業", "total": 1158.7, "yoy": 80.8, "rate": 23.3, "ntpc": 344.2, "banqiao": 176.0, "banqiaoNote": "全公司第2大區（《遠揚之森A+》160.5億）", "top3": "文山198.0 / 板橋176.0 / 北投122.4", "highlight": "線上僅34案登頂創歷史新高；百億大案與高資產豪宅表現極強"}, {"rank": 2, "name": "海悅國際", "total": 1100.9, "yoy": 10.0, "rate": 12.9, "ntpc": 504.0, "banqiao": 0, "banqiaoNote": "新北總去化504億居全台之冠，重押中永和/三重", "top3": "中和165.6 / 永和105.2 / 三重78.2", "highlight": "前五案僅占29.3%案源最分散；《大同新紀元》連兩年前二"}, {"rank": 3, "name": "新高創", "total": 358.4, "yoy": 94.6, "rate": null, "ntpc": 196.4, "banqiao": 26.7, "banqiaoNote": "全公司第3大區（《日安PARK》26.7億）", "top3": "新莊80.0 / 泰山69.8 / 板橋26.7", "highlight": "新北第二環＋首購大案黑馬；新莊《馥華之道-鳳庭》58.8億"}, {"rank": 4, "name": "甲山林", "total": 315.7, "yoy": -17.2, "rate": 9.6, "ntpc": 150.1, "banqiao": 0, "banqiaoNote": "前期《濱河帝景》76.7萬快速去化，今年主攻中山/龜山/三重", "top3": "中山92.5 / 龜山53.3 / 三重38.8", "highlight": "北市《達欣文和苑》84.1億創價佳，但重劃區小宅受股市吸金影響"}, {"rank": 5, "name": "信義代銷", "total": 225.7, "yoy": 40.4, "rate": null, "ntpc": 88.3, "banqiao": 26.6, "banqiaoNote": "全公司第2大區（26.6億）", "top3": "士林31.4 / 板橋26.6 / 文山18.6", "highlight": "新開逾20案、全房產仲介導客加速周轉，高度集中2房中小總價"}, {"rank": 6, "name": "創意家行銷", "total": 210.7, "yoy": 6.5, "rate": null, "ntpc": 0, "banqiao": 0, "banqiaoNote": "專注台北市40坪3房自用換屋（北投/南港/大直）", "top3": "北投56.9 / 南港33.2 / 大直27.6", "highlight": "多數由舊案完銷貢獻；《樺輝詠鑄》高單高總貢獻最多"}, {"rank": 7, "name": "甲桂林廣告", "total": 194.9, "yoy": 119.0, "rate": 28.6, "ntpc": 0, "banqiao": 0, "banqiaoNote": "專注北市核心高價案（大安/大同/士林）", "top3": "大安92.6 / 大同21.7 / 士林13.0", "highlight": "去化率28.6%居十大之首；《富邦富藝居》單案貢獻近1/3"}, {"rank": 8, "name": "璞園團隊", "total": 177.7, "yoy": 60.5, "rate": 27.8, "ntpc": 56.4, "banqiao": 28.2, "banqiaoNote": "全公司第2大區（《昇陽匯翠》28.2億快速完銷）", "top3": "松山56.6 / 板橋28.2 / 汐止24.2", "highlight": "豪宅回溫（《西華璞園》45億）＋《昇陽匯翠》下半年完銷推升業績"}, {"rank": 9, "name": "聯碩地產", "total": 171.4, "yoy": null, "rate": null, "ntpc": 0, "banqiao": 0, "banqiaoNote": "唯一南部業績大於北部（台南東區《國城寳實》91.3億）", "top3": "台南東93.7 / 北投20.8 / 松山20.4", "highlight": "新進榜黑馬，單案貢獻過半業績"}, {"rank": 10, "name": "新理想行銷", "total": 108.1, "yoy": 3.8, "rate": null, "ntpc": 17.8, "banqiao": 0, "banqiaoNote": "主力在新北土城與桃園首購重劃區", "top3": "土城17.8 / 桃園15.4 / 龍潭14.2", "highlight": "鎖定低單總價首購產品，重劃區競爭劇烈"}], "top6Districts": [{"rank": 1, "name": "新北板橋區", "yi": 307.7, "isBanqiao": true}, {"rank": 2, "name": "台北北投區", "yi": 276.2, "isBanqiao": false}, {"rank": 3, "name": "台北文山區", "yi": 269.0, "isBanqiao": false}, {"rank": 4, "name": "台北大安區", "yi": 222.1, "isBanqiao": false}, {"rank": 5, "name": "新北中和區", "yi": 208.5, "isBanqiao": false}, {"rank": 6, "name": "新北三重區", "yi": 190.2, "isBanqiao": false}], "auditProjects": [{"name": "遠揚之森A+", "agency": "新聯陽", "peerYi": 160.5, "peerNote": "全台TOP15第2名；海悅Q1揭露銷58%"}, {"name": "協和新中興", "agency": "建商自售/寶佳系", "peerYi": null, "peerNote": "非十大代銷，板橋溪崑低單價主力"}, {"name": "遠雄合雅", "agency": "遠雄自售", "peerYi": null, "peerNote": "甲桂林9月新北TOP10第9名（均77.4萬）"}, {"name": "昇陽匯翠-松翠", "agency": "璞園團隊", "peerYi": 28.2, "peerNote": "含柏翠合計28.2億快速完銷（海悅Q1銷60%）"}, {"name": "日安PARK", "agency": "新高創", "peerYi": 26.7, "peerNote": "新高創板橋主力（海悅Q1銷14%）"}, {"name": "新潤世界城", "agency": "新潤/專案", "peerYi": null, "peerNote": "甲桂林9月新北TOP10第8名（訂簽38萬、均70.5萬）"}, {"name": "寶格利", "agency": "皇翔/新聯陽追蹤", "peerYi": null, "peerNote": "115.06進場、2,166坪總銷240億、表價120-130萬"}, {"name": "立信首馥", "agency": "立信/專案", "peerYi": null, "peerNote": "江翠北側DEF高總價代表，新聯陽持續追蹤"}, {"name": "鑄見", "agency": "區域指標", "peerYi": null, "peerNote": "江子翠43坪大三房換屋代表，新聯陽追蹤"}, {"name": "新板東京", "agency": "區域指標", "peerYi": null, "peerNote": "新埔9字頭中小坪數代表，新聯陽追蹤"}], "ntpc29": [{"d": "板橋區", "yrTr": 6142, "m9Tr": 533, "m9Mom": 24, "firstReg": 3327, "landTr": 6876, "ex5": 74, "ex6": 66, "preU": 79.6, "preMax": 123, "preCnt": 81, "preYi": 22.7}, {"d": "淡水區", "yrTr": 5554, "m9Tr": 403, "m9Mom": -7, "firstReg": 1756, "landTr": 5577, "ex5": 37, "ex6": 34, "preU": 43.6, "preMax": null, "preCnt": 36, "preYi": null}, {"d": "三重區", "yrTr": 5274, "m9Tr": 539, "m9Mom": 43, "firstReg": 4227, "landTr": 5998, "ex5": 76, "ex6": 55, "preU": 83.3, "preMax": 109, "preCnt": 130, "preYi": 30.6}, {"d": "新莊區", "yrTr": 4399, "m9Tr": 409, "m9Mom": -1, "firstReg": 2026, "landTr": 4310, "ex5": 68, "ex6": 51, "preU": 73.2, "preMax": 83, "preCnt": 67, "preYi": 17.8}, {"d": "中和區", "yrTr": 4077, "m9Tr": 283, "m9Mom": 8, "firstReg": 1698, "landTr": 4916, "ex5": 72, "ex6": 56, "preU": 80.8, "preMax": 117, "preCnt": 73, "preYi": 23.2}, {"d": "新店區", "yrTr": 3397, "m9Tr": 280, "m9Mom": 51, "firstReg": 1582, "landTr": 5668, "ex5": 81, "ex6": 52, "preU": 84.9, "preMax": null, "preCnt": 40, "preYi": null}, {"d": "土城區", "yrTr": 2860, "m9Tr": 256, "m9Mom": 17, "firstReg": 1850, "landTr": 2647, "ex5": 68, "ex6": 50, "preU": 68.0, "preMax": 83, "preCnt": 47, "preYi": 11.4}, {"d": "林口區", "yrTr": 2776, "m9Tr": 216, "m9Mom": 6, "firstReg": 2312, "landTr": 2367, "ex5": 55, "ex6": 44, "preU": 63.9, "preMax": 94, "preCnt": 118, "preYi": 27.4}, {"d": "汐止區", "yrTr": 2695, "m9Tr": 264, "m9Mom": 30, "firstReg": 238, "landTr": 5048, "ex5": 63, "ex6": 44, "preU": 74.3, "preMax": null, "preCnt": 6, "preYi": null}, {"d": "永和區", "yrTr": 2035, "m9Tr": 137, "m9Mom": 44, "firstReg": 548, "landTr": 2983, "ex5": 81, "ex6": 70, "preU": 93.6, "preMax": 102, "preCnt": 22, "preYi": null}, {"d": "五股區", "yrTr": 1466, "m9Tr": 110, "m9Mom": -35, "firstReg": 987, "landTr": 1707, "ex5": 52, "ex6": 35, "preU": 47.0, "preMax": null, "preCnt": 3, "preYi": null}, {"d": "蘆洲區", "yrTr": 1269, "m9Tr": 83, "m9Mom": -13, "firstReg": 306, "landTr": 1484, "ex5": 72, "ex6": 55, "preU": null, "preMax": null, "preCnt": null, "preYi": null}, {"d": "泰山區", "yrTr": 1072, "m9Tr": 87, "m9Mom": -7, "firstReg": 990, "landTr": 1125, "ex5": 52, "ex6": 39, "preU": 59.4, "preMax": null, "preCnt": 22, "preYi": null}, {"d": "樹林區", "yrTr": 1040, "m9Tr": 87, "m9Mom": 10, "firstReg": 150, "landTr": 1702, "ex5": 43, "ex6": 44, "preU": 56.7, "preMax": null, "preCnt": 8, "preYi": null}, {"d": "鶯歌區", "yrTr": 1012, "m9Tr": 107, "m9Mom": -16, "firstReg": 898, "landTr": 1311, "ex5": 39, "ex6": 36, "preU": 48.9, "preMax": null, "preCnt": 21, "preYi": null}, {"d": "三峽區", "yrTr": 897, "m9Tr": 77, "m9Mom": 15, "firstReg": 381, "landTr": 1929, "ex5": null, "ex6": 41, "preU": 56.2, "preMax": 60, "preCnt": 22, "preYi": null}, {"d": "三芝區", "yrTr": 859, "m9Tr": 42, "m9Mom": -21, "firstReg": 576, "landTr": 1698, "ex5": null, "ex6": null, "preU": null, "preMax": null, "preCnt": null, "preYi": null}, {"d": "金山區", "yrTr": 515, "m9Tr": 53, "m9Mom": 47, "firstReg": 100, "landTr": 815, "ex5": null, "ex6": null, "preU": 28.8, "preMax": null, "preCnt": 1, "preYi": null}, {"d": "八里區", "yrTr": 466, "m9Tr": 41, "m9Mom": -2, "firstReg": 689, "landTr": 724, "ex5": 36, "ex6": 27, "preU": null, "preMax": null, "preCnt": null, "preYi": null}, {"d": "深坑區", "yrTr": 173, "m9Tr": 17, "m9Mom": 143, "firstReg": 41, "landTr": 377, "ex5": null, "ex6": null, "preU": null, "preMax": null, "preCnt": null, "preYi": null}, {"d": "萬里區", "yrTr": 165, "m9Tr": 10, "m9Mom": 0, "firstReg": 8, "landTr": 419, "ex5": null, "ex6": null, "preU": null, "preMax": null, "preCnt": null, "preYi": null}, {"d": "瑞芳區", "yrTr": 152, "m9Tr": 15, "m9Mom": 150, "firstReg": 97, "landTr": 521, "ex5": null, "ex6": null, "preU": null, "preMax": null, "preCnt": null, "preYi": null}, {"d": "貢寮區", "yrTr": 29, "m9Tr": 7, "m9Mom": 0, "firstReg": 10, "landTr": 337, "ex5": null, "ex6": null, "preU": null, "preMax": null, "preCnt": null, "preYi": null}, {"d": "石門區", "yrTr": 22, "m9Tr": 1, "m9Mom": 0, "firstReg": 0, "landTr": 335, "ex5": null, "ex6": null, "preU": null, "preMax": null, "preCnt": null, "preYi": null}, {"d": "坪林區", "yrTr": 5, "m9Tr": 0, "m9Mom": 0, "firstReg": 1, "landTr": 145, "ex5": null, "ex6": null, "preU": null, "preMax": null, "preCnt": null, "preYi": null}, {"d": "雙溪區", "yrTr": 4, "m9Tr": 0, "m9Mom": -100, "firstReg": 1, "landTr": 131, "ex5": null, "ex6": null, "preU": null, "preMax": null, "preCnt": null, "preYi": null}, {"d": "石碇區", "yrTr": 3, "m9Tr": 0, "m9Mom": 0, "firstReg": 12, "landTr": 114, "ex5": null, "ex6": null, "preU": null, "preMax": null, "preCnt": null, "preYi": null}, {"d": "烏來區", "yrTr": 3, "m9Tr": 0, "m9Mom": 0, "firstReg": 2, "landTr": 10, "ex5": null, "ex6": null, "preU": null, "preMax": null, "preCnt": null, "preYi": null}, {"d": "平溪區", "yrTr": 0, "m9Tr": 0, "m9Mom": 0, "firstReg": 5, "landTr": 146, "ex5": null, "ex6": null, "preU": null, "preMax": null, "preCnt": null, "preYi": null}], "ntpcTop10Sep": [{"rank": 1, "name": "擎天賦域・恆匯經…", "dist": "林口區", "cnt": 49, "yi": 11.7, "avgU": 63.3, "maxU": 67, "ping": 33.6, "tot": 2392, "tom": "0.5天/戶", "tag": "大基地6字頭剛需"}, {"rank": 2, "name": "星河帝寶", "dist": "三重區", "cnt": 27, "yi": 6.1, "avgU": 86.3, "maxU": 94, "ping": 23.7, "tot": 2263, "tom": "1.0天/戶", "tag": "訂簽3%、近北士科"}, {"rank": 3, "name": "大同新紀元", "dist": "中和區", "cnt": 26, "yi": 7.5, "avgU": 77.9, "maxU": 87, "ping": 34.2, "tot": 2866, "tom": "1.1天/戶", "tag": "5255坪大基地、連城錦和站"}, {"rank": 4, "name": "馥華之道-鳳庭", "dist": "新莊區", "cnt": 20, "yi": 5.2, "avgU": 70.8, "maxU": 75, "ping": 33.8, "tot": 2582, "tom": "1.3天/戶", "tag": "4372坪大基地、品牌建商"}, {"rank": 5, "name": "漢皇River Sky", "dist": "永和區", "cnt": 19, "yi": 5.2, "avgU": 91.8, "maxU": 102, "ping": 27.9, "tot": 2746, "tom": "1.2天/戶", "tag": "訂簽4%、永和百萬指標"}, {"rank": 6, "name": "寶亞世界公舘", "dist": "中和區", "cnt": 18, "yi": 8.8, "avgU": 87.6, "maxU": 117, "ping": 51.3, "tot": 4865, "tom": "1.0天/戶", "tag": "訂簽4%、永安市場站"}, {"rank": 7, "name": "久年橒画", "dist": "三峽區", "cnt": 16, "yi": 2.9, "avgU": 55.0, "maxU": 60, "ping": 30.7, "tot": 1825, "tom": "1.8天/戶", "tag": "三鶯線通車、低總價"}, {"rank": 8, "name": "新潤世界城", "dist": "板橋區", "cnt": 15, "yi": 3.6, "avgU": 70.5, "maxU": 79, "ping": 31.4, "tot": 2381, "tom": "1.7天/戶", "tag": "訂簽38萬、總價1466萬起"}, {"rank": 9, "name": "遠雄合雅", "dist": "板橋區", "cnt": 14, "yi": 4.2, "avgU": 77.4, "maxU": 82, "ping": 35.8, "tot": 3029, "tom": "1.9天/戶", "tag": "府中南雅東路、品牌換屋"}, {"rank": 10, "name": "新潤世界都心", "dist": "林口區", "cnt": 13, "yi": 2.9, "avgU": 63.7, "maxU": 70, "ping": 31.7, "tot": 2239, "tom": "1.8天/戶", "tag": "31坪標準剛需定位"}], "pipeline": [{"name": "潤泰峘翠", "status": "預推 (115.09)", "source": "新聯陽 115.09 / 海悅 Q1", "land": "1,437 坪", "yi": "47 億", "units": "297 戶", "floor": "28F / B4", "pings": "14–39 坪 (1–3房)", "area": "江子翠／環翠段", "note": "潤泰一線品牌＋千坪基地＋14坪起小坪數切入，兼顧總價控制與創價空間"}, {"name": "縵庭吾境", "status": "預推 (115.Q4)", "source": "新聯陽 115.09", "land": "937 坪", "yi": "60 億", "units": "174 戶", "floor": "20F / B4", "pings": "21–42 坪 (2–3房)", "area": "板橋核心生活圈", "note": "近千坪基地、標準2–3房自用換屋主流規格，檢驗年底剛需承接力"}, {"name": "永雄卓閱 2", "status": "預推 (115.11)", "source": "新聯陽 115.09", "land": "621 坪", "yi": "60 億", "units": "213 戶", "floor": "23F / B6", "pings": "27–82 坪 (2–4房)", "area": "板橋核心／換屋帶", "note": "涵蓋中大坪數上看82坪，直接測試板橋高端換屋與6,000萬豪宅門檻深度"}, {"name": "潤泰新都段 (未開案)", "status": "儲備追蹤", "source": "海悅 2026Q1 P.55", "land": "1,004 坪", "yi": "未公開", "units": "185 戶", "floor": "25F / B1", "pings": "25–40 坪 (2–3房)", "area": "板橋新都段", "note": "海悅Q1列為板橋未開案重點追蹤，標準2–3房自住定位"}, {"name": "皇翔寶格利", "status": "新開追蹤 (115.06)", "source": "新聯陽 115.06 P.29", "land": "2,166 坪", "yi": "240 億", "units": "501 戶 (可售464)", "floor": "28F / B5 (SC/SS)", "pings": "24–41 坪 (2–4房)", "area": "社後／近新板特區", "note": "表價120–130萬、早鳥送冷氣＋20萬家電禮；實登已揭露37筆均價114.3萬"}], "onlineHaiyue": [{"name": "遠揚之森A+", "builder": "遠揚建設", "land": "3,248坪", "units": "430戶", "hyPrice": "101–121萬 (均112)", "hyRate": "58% (Q1)", "launch": "114.11"}, {"name": "濱河帝景", "builder": "甲山林&達欣", "land": "1,309坪", "units": "448戶", "hyPrice": "65–93萬 (均78)", "hyRate": "75% (Q1)", "launch": "114.03"}, {"name": "昇陽匯翠-松翠", "builder": "昇陽建設", "land": "815+219坪", "units": "238戶", "hyPrice": "85–90萬 (均87)", "hyRate": "60% (Q1→Q3完銷)", "launch": "115.Q1"}, {"name": "新潤世界城", "builder": "新潤建設", "land": "1,295坪", "units": "487戶", "hyPrice": "63–83萬 (均73)", "hyRate": "55% (Q1)", "launch": "114.03"}, {"name": "日安PARK", "builder": "統一工商", "land": "1,753坪", "units": "451戶", "hyPrice": "均72萬", "hyRate": "14% (Q1)", "launch": "114.12"}, {"name": "遠雄合雅", "builder": "遠雄建設", "land": "1,314坪", "units": "323戶", "hyPrice": "70–80萬 (均76)", "hyRate": "10% (Q1)", "launch": "115.Q1"}], "quarterlyMacro": [{"q": "113Q1", "cathay": 61.73, "peerNtpc": 62.2, "tag": ""}, {"q": "113Q2", "cathay": 61.51, "peerNtpc": 62.2, "tag": "第六波管制"}, {"q": "113Q3", "cathay": 68.68, "peerNtpc": 62.2, "tag": "9/19第七波重拳"}, {"q": "113Q4", "cathay": 69.91, "peerNtpc": 62.2, "tag": "成交急凍谷底"}, {"q": "114Q1", "cathay": 68.5, "peerNtpc": 71.6, "tag": "關稅戰觀望"}, {"q": "114Q2", "cathay": 69.03, "peerNtpc": 71.6, "tag": "4月股災/小宅撐量"}, {"q": "114Q3", "cathay": 68.01, "peerNtpc": 71.6, "tag": "新北預售YoY -60%"}, {"q": "114Q4", "cathay": 65.67, "peerNtpc": 71.6, "tag": "遠揚A+雙核點火"}, {"q": "115Q1", "cathay": null, "peerNtpc": 72.1, "tag": "土方之亂/推案-40%"}, {"q": "115Q2", "cathay": null, "peerNtpc": 74.1, "tag": "新青安3.0/寶格利"}, {"q": "115Q3", "cathay": null, "peerNtpc": 75.3, "tag": "9月第2戶→7成"}, {"q": "115Q4", "cathay": null, "peerNtpc": 72.4, "tag": "五股北入高架通車"}], "agencyHistory": [{"agency": "新聯陽", "color": "#60a5fa", "badge": "2026全台第1｜1,158.7億 (+80.8%)", "q": [{"p": "2025Q4 (114年終)", "stance": "最壞狀況已過、六都差異極大化", "data": "25Q1–Q3新北預售6,736戶(-60%)；預判新北一環陸續站上百萬，中南部高漲區修正。", "bq": "大篇幅拆解《遠揚之森A+》200億雙北標竿。"}, {"p": "2026Q1 (115/03)", "stance": "剛需穩定、投資盤全面退場", "data": "追蹤央行Q1利率凍漲與金融市場波動；雙北捷運大基地為買盤防線。", "bq": "板橋江翠與亞東科技廊道撐起一環交易。"}, {"p": "2026Q2 (115/06)", "stance": "AI股市創高、八大百億案搶攻H2", "data": "新北1–4月均價72.1萬(+1.5%)；新北熱銷轉向低訂簽3–6%＋早鳥家電禮。", "bq": "專章解析板橋《寶格利》2,166坪/240億/表價120–130萬。"}, {"p": "2026Q3 (115/09)", "stance": "央行微鬆綁、政策底已現", "data": "第2戶6→7成、放款集中度34.44%創20年新低；928新北總銷-39.3%；1–7月均價75.3萬。", "bq": "鎖定Q4板橋三預推案：潤泰峘翠、縵庭吾境、永雄卓閱2。"}]}, {"agency": "海悅國際", "color": "#34d399", "badge": "新北去化王｜504.0億（全台1,100.9億）", "q": [{"p": "2025Q4 (實登稽核)", "stance": "重押新北第一環大基地", "data": "114/10–12月均去化逾117億，以中永和、三重大型捷運案穩盤。", "bq": "板橋《遠揚之森A+》《濱河帝景》領銜高單價比價。"}, {"p": "2026Q1 (254p季報)", "stance": "推案腰斬、看重價值CP值非破盤價", "data": "全台Q1推案2,737億(-40.5%)；土方之亂令營造材料4個月漲3.28%；72-2比率25.11%新低。", "bq": "板橋專章開價60–123萬；逐案詳列6大案去化率(10–75%)與潤泰兩預推案。"}, {"p": "2026Q2 (實登稽核)", "stance": "熱錢選擇性湧入高價值案", "data": "4–6月去化穩健，《大同新紀元》連兩年居全公司前二主力。", "bq": "中永和大基地案與板橋形成第一環雙引擎。"}, {"p": "2026Q3–Q4 (年度總結)", "stance": "桃竹加速＋新北第一環霸主", "data": "全年1,100.9億(+10.0%)，新北市504億全台最高（中和165.6/永和105.2/三重78.2億）。", "bq": "2027中永和超大案將與板橋直接爭奪換屋客源。"}]}, {"agency": "甲桂林廣告", "color": "#fbbf24", "badge": "去化率王28.6%｜追蹤最全信心與供給", "q": [{"p": "2026/01 (2025Q4)", "stance": "買氣急凍、移轉創八年新低", "data": "2025六都移轉20.46萬棟(-24.6%)；央行12月未鬆綁，觀望濃厚。", "bq": "年底交屋潮推升板橋單月移轉短線衝高。"}, {"p": "2026/04 (2026Q1)", "stance": "購屋信心探谷、建照大減30%", "data": "3月國泰買房意願-43.1、CCI 89.5(2020後第三低)；但新北Q1移轉率先年轉正。", "bq": "板橋核心區具剛需抗跌支撐。"}, {"p": "2026/07 (2026Q2)", "stance": "悲觀略緩和、新北5月量彈22%", "data": "6月意願-39.1/CCI 90.35微升；5月新北預售940戶(+22%)、均價74.1萬；6月移轉4,724棟創13月高。", "bq": "捷運周邊指標案＋優付方案帶動去化回溫。"}, {"p": "2026/11 (2026Q3–Q4)", "stance": "累計量轉正、30坪＋優付稱王", "data": "1–9月新北預售6,921戶(+3%轉正)、建照-29%；10月CCI回落至90.64；五股北入高架通車。", "bq": "9月板橋81戶/22.7億/最高123萬居冠；《新潤世界城》《遠雄合雅》入TOP10。"}]}, {"agency": "創意家研展", "color": "#a78bfa", "badge": "2026十大代銷年榜與K型分化權威", "q": [{"p": "2026/01 (2025回顧)", "stance": "資金大逆轉年：股熱房冷", "data": "台股28,963創高、關注度+67%，房市關注度-40%；重劃區受創、台北韌性高。", "bq": "點名板橋《濱河帝景》76.7萬、0.66天/戶神速去化。"}, {"p": "2026/04 (2026Q1)", "stance": "央行不再加碼、純個案表現", "data": "股市資金仍為主力，但資本利得族群開始精挑具大師背書指標案。", "bq": "強調外觀設計力與品牌對換屋轉化具顯著效果。"}, {"p": "2026/07 (2026Q2)", "stance": "H2為防禦性資產推案窗口", "data": "示警科技巨頭資本支出與聯準會風險，建議建商把握H2開案時機。", "bq": "雙北核心高單價案與外圍重劃區價量持續脫鉤。"}, {"p": "2026/12 (年度大報)", "stance": "L型大案統治＋K型客群分化", "data": "十大代銷4,022.2億(+35.6%)、北部占86%；示警2027交屋潮與中永和超大案亂戰。", "bq": "板橋307.7億奪全台第一！《遠揚之森A+》160.5億奪全台亞軍。"}]}, {"agency": "信義代銷", "color": "#f87171", "badge": "全房產快周轉｜225.7億 (+40.4%)", "q": [{"p": "2025回顧與2026展望", "stance": "產品M型化＋戰場回防蛋黃", "data": "2025全房產來人9,814組、成交756戶(13:1)；定調2026「價盤量增、個案表現」。", "bq": "將《遠雄合雅》《東方富品》列為2026Q1板橋預推重點。"}, {"p": "2026/04 (2026Q1)", "stance": "蛋黃硬挺、新北均價不跌反漲", "data": "研判中東油價對科技主導的台灣經濟衝擊有限；呼籲建商轉型精準經營。", "bq": "資金棄蛋白轉向成熟機能蛋黃區避險。"}, {"p": "2026/07 (2026Q2)", "stance": "最冷階段已過、新青安3.0護盤", "data": "GDP上修破10%；6月六都移轉連兩月月增；北台灣推案量年減36%。", "bq": "強調自住首購先行、高利率風險仍未解除。"}, {"p": "2026/11 (2026Q4)", "stance": "打房兩周年量凍價漲逾25%", "data": "10月新北移轉4,347棟六都唯一月增(+7.1%)；低於豪宅線高單價小宅具貸款優勢。", "bq": "板橋去化26.6億躍居信義代銷全公司第2大行政區。"}]}, {"agency": "僑馥建經", "color": "#22d3ee", "badge": "新北29區地政移轉與成屋實登權威", "q": [{"p": "2026/02 (涵蓋25/03–26/02)", "stance": "淡水居移轉首、板橋交屋潮初現", "data": "新北近一年移轉47,729棟；114/12板橋單月移轉爆衝934棟。", "bq": "板橋近一年5,569棟(第2)；5年內成屋均72萬、6年以上62萬。"}, {"p": "2026/05 (涵蓋25/06–26/05)", "stance": "板橋逼近淡水、中古價穩步墊高", "data": "新北近一年47,234棟；5月單月板橋514棟(MoM +15%)。", "bq": "板橋近一年5,845棟(第2)；5年內81萬(15筆)、6年以上65萬。"}, {"p": "2026/07 (涵蓋25/08–26/07)", "stance": "新北量能重返4.8萬棟之上", "data": "新北近一年48,142棟；6–7月連兩月單月逾4,700棟。", "bq": "板橋近一年5,842棟(第2)；5年內77萬、6年以上64萬。"}, {"p": "2026/09 (涵蓋25/10–26/09)", "stance": "板橋反超淡水奪新北移轉第1！", "data": "新北48,361棟、第一次登記24,818棟；成屋30年以上占39%、3房43%。", "bq": "板橋6,142棟奪冠！第一次登記3,327棟(第2)；5年內74萬、6年以上66萬(+4萬)。"}]}]};
+
+    function jumpToProjectFilter(projName) {
+      const pIdx = PROJECTS.findIndex(p => p[0] === projName || p[0].includes(projName));
+      if (pIdx >= 0) {
+        state.cfProjs.clear();
+        state.cfProjs.add(pIdx);
+        state.yrMin = Math.min(113, CURRENT_MAX_YR); state.yrMax = CURRENT_MAX_YR;
+        document.querySelectorAll('.yr-btn').forEach(b => {
+          const is3 = b.dataset.yr === '3';
+          b.classList.toggle('pill-active', is3);
+          b.classList.toggle('pill-idle', !is3);
+        });
+        switchView('overview');
+      } else {
+        switchView('table');
+        const inp = document.getElementById('tableSearch');
+        if (inp) { inp.value = projName; state.tableSearch = projName; refresh(); }
+      }
+    }
+
+    function computeOwnBanqiaoStats() {
+      const resAll = ALL_ROWS.filter(r => r.isRes && !r.isCancel);
+      const win = resAll.filter(r => r.ym >= 11410 && r.ym <= 11509);
+      const y115 = resAll.filter(r => r.yr === 115);
+      const winSales = win.reduce((s, r) => s + r.tot, 0) / 10000;
+      const y115MeanU = y115.length ? y115.reduce((s, r) => s + r.unit, 0) / y115.length : 0;
+      const curMeanU = FILTERED.length ? FILTERED.reduce((s, r) => s + r.unit, 0) / FILTERED.length : 0;
+
+      // By project map for win & 115
+      const projWin = new Map(), proj115 = new Map();
+      win.forEach(r => {
+        const nm = PROJECTS[r.projI]?.[0] || '';
+        if (!projWin.has(nm)) projWin.set(nm, []);
+        projWin.get(nm).push(r);
+      });
+      y115.forEach(r => {
+        const nm = PROJECTS[r.projI]?.[0] || '';
+        if (!proj115.has(nm)) proj115.set(nm, []);
+        proj115.get(nm).push(r);
+      });
+
+      // Quarterly 113Q1 - 115Q4
+      const qMap = new Map();
+      resAll.filter(r => r.yr >= 113 && r.yr <= 115).forEach(r => {
+        const m = r.ym % 100;
+        const q = Math.floor((m - 1) / 3) + 1;
+        const key = `${r.yr}Q${q}`;
+        if (!qMap.has(key)) qMap.set(key, []);
+        qMap.get(key).push(r);
+      });
+      return { win, winSales, y115, y115MeanU, curMeanU, projWin, proj115, qMap };
+    }
+
+    function renderPeers() {
+      const stage = document.getElementById('peersStage');
+      if (!stage) return;
+      document.querySelectorAll('.ptab-btn').forEach(b => {
+        const act = b.dataset.ptab === state.peerTab;
+        b.classList.toggle('pill-active', act);
+        b.classList.toggle('pill-idle', !act);
+      });
+
+      const pArr = getPal();
+      const pal = {
+        c1: pArr[0], c2: pArr[1], c3: pArr[2], c4: pArr[3], c5: pArr[4], c6: pArr[5],
+        fg: cssVar('--foreground') || '#f3f4f6',
+        muted: cssVar('--muted-foreground') || '#9ca3af',
+        grid: cssVar('--card-border') || '#1f2937'
+      };
+      const own = computeOwnBanqiaoStats();
+      const M = PEER_DATA.meta;
+
+      if (state.peerTab === 'agencies') {
+        const sharePct = own.winSales > 0 ? (M.banqiaoTop10Yi / own.winSales * 100) : 75.3;
+        const diffNtpc = own.curMeanU - M.ntpcPresaleAvg1_7;
+        const diffEx5 = own.curMeanU - M.banqiaoExisting5y;
+        const mode = state.peerAgencyMode;
+
+        const sortedAg = [...PEER_DATA.agencies].sort((a, b) => {
+          if (mode === 'ntpc') return (b.ntpc || 0) - (a.ntpc || 0);
+          if (mode === 'banqiao') return (b.banqiao || 0) - (a.banqiao || 0) || b.total - a.total;
+          return b.total - a.total;
+        });
+        const maxVal = Math.max(...sortedAg.map(x => mode === 'ntpc' ? (x.ntpc || 0) : mode === 'banqiao' ? (x.banqiao || 0) : x.total), 1);
+
+        // SVG bar chart for Top 10 Agencies
+        const W = 560, H = 310, ml = 88, mr = 74, mt = 14, mb = 16;
+        const bw = (H - mt - mb) / sortedAg.length;
+        const barsSvg = sortedAg.map((ag, i) => {
+          const val = mode === 'ntpc' ? (ag.ntpc || 0) : mode === 'banqiao' ? (ag.banqiao || 0) : ag.total;
+          const w = Math.max((val / maxVal) * (W - ml - mr), val > 0 ? 4 : 0);
+          const y = mt + i * bw + 4;
+          const bh = Math.max(bw - 9, 10);
+          const fill = ag.banqiao > 0 ? (mode === 'banqiao' ? pal.c3 : pal.c1) : pal.muted;
+          const yoyTxt = ag.yoy != null ? (ag.yoy >= 0 ? `+${ag.yoy}%` : `${ag.yoy}%`) : '新進榜';
+          const tipHtml = `<b>#${ag.rank} ${ag.name}</b><br/>2026全台去化：<b>${ag.total.toLocaleString()}億</b>（YoY ${yoyTxt}）${ag.rate ? `<br/>年度去化率：<b>${ag.rate}%</b>` : ''}<br/>新北市去化：<b>${ag.ntpc ? ag.ntpc + '億' : '非主力'}</b><br/>板橋地位：${ag.banqiaoNote}<br/>前三大行政區：${ag.top3}<br/><span style="opacity:.8">${ag.highlight}</span>`;
+          return `<g class="peer-tip-node cursor-pointer" data-tip="${tipHtml.replace(/"/g, '&quot;')}">
+            <rect x="0" y="${y-2}" width="${W}" height="${bh+4}" fill="transparent"/>
+            <text x="${ml-8}" y="${y + bh*0.72}" text-anchor="end" fill="${ag.banqiao > 0 ? pal.fg : pal.muted}" font-size="11" font-weight="${ag.banqiao > 0 ? '600' : '400'}">${ag.name}</text>
+            <rect x="${ml}" y="${y}" width="${w.toFixed(1)}" height="${bh}" rx="4" fill="${fill}" opacity="${val > 0 ? 0.9 : 0.25}"/>
+            <text x="${ml + w + 6}" y="${y + bh*0.72}" fill="${pal.fg}" font-size="10.5" font-weight="600">${val > 0 ? val.toLocaleString() + '億' : '—'}</text>
+          </g>`;
+        }).join('');
+
+        // Top 6 national districts mini bars
+        const top6Html = PEER_DATA.top6Districts.map(d => `
+          <div class="flex items-center gap-2 text-xs">
+            <span class="w-4 text-center font-bold ${d.isBanqiao ? 'text-[var(--chart-3)]' : 'text-[var(--muted-foreground)]'}">#${d.rank}</span>
+            <span class="w-20 truncate ${d.isBanqiao ? 'font-bold text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">${d.name}</span>
+            <div class="flex-1 h-2 rounded bg-[var(--muted)] overflow-hidden">
+              <div class="h-full rounded" style="width:${(d.yi/307.7*100).toFixed(1)}%;background:${d.isBanqiao ? pal.c3 : pal.c1};opacity:${d.isBanqiao ? 1 : 0.65}"></div>
+            </div>
+            <span class="w-14 text-right font-mono ${d.isBanqiao ? 'font-bold text-[var(--chart-3)]' : ''}">${d.yi}億</span>
+          </div>
+        `).join('');
+
+        // Audit table: Peer vs Own DB
+        const auditRows = PEER_DATA.auditProjects.map(ap => {
+          const wRows = own.projWin.get(ap.name) || [];
+          const yRows = own.proj115.get(ap.name) || [];
+          const wYi = wRows.reduce((s, r) => s + r.tot, 0) / 10000;
+          const u115 = yRows.length ? yRows.reduce((s, r) => s + r.unit, 0) / yRows.length : (wRows.length ? wRows.reduce((s, r) => s + r.unit, 0) / wRows.length : 0);
+          const t115 = yRows.length ? yRows.reduce((s, r) => s + r.tot, 0) / yRows.length : (wRows.length ? wRows.reduce((s, r) => s + r.tot, 0) / wRows.length : 0);
+          const p115 = yRows.length ? yRows.reduce((s, r) => s + r.houseArea, 0) / yRows.length : (wRows.length ? wRows.reduce((s, r) => s + r.houseArea, 0) / wRows.length : 0);
+          return `<tr class="hover:bg-[var(--muted)]/50 cursor-pointer transition" onclick="jumpToProjectFilter('${ap.name}')">
+            <td class="py-2 pr-2 font-semibold text-[var(--link)] whitespace-nowrap">${ap.name} <span class="text-[10px] opacity-60">↗</span></td>
+            <td class="py-2 px-1.5 text-[var(--muted-foreground)] whitespace-nowrap">${ap.agency}</td>
+            <td class="py-2 px-1.5 text-right font-mono">${ap.peerYi ? ap.peerYi.toFixed(1) + '億' : '<span class="opacity-40">—</span>'}</td>
+            <td class="py-2 px-1.5 text-right font-mono font-semibold">${wYi > 0 ? wYi.toFixed(2) + '億' : '—'}</td>
+            <td class="py-2 px-1.5 text-right font-mono text-[var(--chart-3)]">${u115 > 0 ? u115.toFixed(1) + '萬' : '—'}</td>
+            <td class="py-2 px-1.5 text-right font-mono">${t115 > 0 ? Math.round(t115).toLocaleString() + '萬' : '—'}</td>
+            <td class="py-2 pl-1.5 text-right font-mono">${p115 > 0 ? p115.toFixed(1) + '坪' : '—'}</td>
+          </tr>`;
+        }).join('');
+
+        stage.innerHTML = `
+          <div class="shrink-0 grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <div class="bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-3">
+              <div class="text-xs text-[var(--muted-foreground)]">十大代銷板橋年度去化</div>
+              <div class="text-xl font-bold text-[var(--chart-3)] mt-0.5">${M.banqiaoTop10Yi} 億 <span class="text-xs font-normal text-[var(--muted-foreground)]">全台第1</span></div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">全台十大合計 4,022.2億 (YoY +35.6%)</div>
+            </div>
+            <div class="bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-3">
+              <div class="text-xs text-[var(--muted-foreground)]">自有實登板橋全市場 (114/10–115/09)</div>
+              <div class="text-xl font-bold text-[var(--primary)] mt-0.5">${own.winSales.toFixed(1)} 億 <span class="text-xs font-normal text-[var(--muted-foreground)]">${own.win.length.toLocaleString()}筆</span></div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">十大代銷市占 ${sharePct.toFixed(1)}%｜自售/其他 ${(100-sharePct).toFixed(1)}%</div>
+            </div>
+            <div class="bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-3">
+              <div class="text-xs text-[var(--muted-foreground)]">目前篩選均價 vs. 同業基準</div>
+              <div class="text-xl font-bold mt-0.5">${own.curMeanU.toFixed(1)} 萬 <span class="text-xs font-medium ${diffNtpc >= 0 ? 'text-[var(--chart-2)]' : 'text-[var(--chart-5)]'}">${diffNtpc >= 0 ? '+' : ''}${diffNtpc.toFixed(1)}萬 vs新北</span></div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">vs板橋5年成屋(74萬)：${diffEx5 >= 0 ? '+' : ''}${diffEx5.toFixed(1)}萬/坪</div>
+            </div>
+            <div class="bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-3">
+              <div class="text-xs text-[var(--muted-foreground)]">板橋近一年移轉與交屋潮 (僑馥9月)</div>
+              <div class="text-xl font-bold text-[var(--chart-6)] mt-0.5">6,142 棟 <span class="text-xs font-normal text-[var(--muted-foreground)]">新北第1</span></div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5">第一次登記 3,327 棟(新北第2)｜9月524棟(+38%)</div>
+            </div>
+          </div>
+
+          <div class="lg:flex-1 lg:min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3">
+            <!-- Left: Top 10 Agencies + Top 6 Districts -->
+            <div class="lg:col-span-6 bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-3.5 flex flex-col gap-2.5 lg:min-h-0 lg:overflow-y-auto thin-scroll">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="text-sm font-bold">2026 十大代銷去化排行與板橋重兵</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">創意家 2026.12（114/10–115/09實登）；藍/黃條代表板橋居全公司前3大區</div>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button data-agmode="total" class="agmode-btn ${mode==='total'?'pill-active':'pill-idle'} text-xs px-2 py-1 rounded border cursor-pointer">全台</button>
+                  <button data-agmode="ntpc" class="agmode-btn ${mode==='ntpc'?'pill-active':'pill-idle'} text-xs px-2 py-1 rounded border cursor-pointer">新北</button>
+                  <button data-agmode="banqiao" class="agmode-btn ${mode==='banqiao'?'pill-active':'pill-idle'} text-xs px-2 py-1 rounded border cursor-pointer">板橋</button>
+                </div>
+              </div>
+              <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto shrink-0">${barsSvg}</svg>
+              <div class="border-t border-[var(--card-border)] pt-2.5 space-y-1.5">
+                <div class="text-xs font-semibold text-[var(--muted-foreground)]">全台十大代銷行政區去化 TOP 6（板橋以 307.7 億奪冠）</div>
+                ${top6Html}
+              </div>
+            </div>
+
+            <!-- Right: Cross-validation Table -->
+            <div class="lg:col-span-6 bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-3.5 flex flex-col gap-2 lg:min-h-0">
+              <div>
+                <div class="text-sm font-bold">板橋指標案跨源稽核：同業揭露 vs. 貴方自有實登</div>
+                <div class="text-xs text-[var(--muted-foreground)]">點選任一建案立即連動篩選戰情室（115均單／均總／均房坪皆不含車位與解約）</div>
+              </div>
+              <div class="flex-1 min-h-0 overflow-auto thin-scroll">
+                <table class="w-full text-xs">
+                  <thead class="sticky top-0 bg-[var(--card)] border-b border-[var(--card-border)] text-[var(--muted-foreground)]">
+                    <tr>
+                      <th class="py-1.5 pr-2 text-left font-medium">建案名稱</th>
+                      <th class="py-1.5 px-1.5 text-left font-medium">代銷/屬性</th>
+                      <th class="py-1.5 px-1.5 text-right font-medium">同業去化</th>
+                      <th class="py-1.5 px-1.5 text-right font-medium">實登總銷*</th>
+                      <th class="py-1.5 px-1.5 text-right font-medium">115均單</th>
+                      <th class="py-1.5 px-1.5 text-right font-medium">115均總</th>
+                      <th class="py-1.5 pl-1.5 text-right font-medium">均房坪</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-[var(--card-border)]">${auditRows}</tbody>
+                </table>
+              </div>
+              <div class="text-[11px] text-[var(--muted-foreground)] border-t border-[var(--card-border)] pt-2">
+                *實登總銷統計區間精準對齊創意家（114/10–115/09 純住排除解約）；《遠揚之森A+》160.49億 vs 創意家160.5億誤差僅0.006%。
+              </div>
+            </div>
+          </div>
+        `;
+        stage.querySelectorAll('.agmode-btn').forEach(b => b.onclick = () => { state.peerAgencyMode = b.dataset.agmode; renderPeers(); });
+      }
+      else if (state.peerTab === 'ntpc29') {
+        const q = (state.peerNtpcSearch || '').trim();
+        const sortKey = state.peerNtpcSort;
+        const list = PEER_DATA.ntpc29.filter(x => !q || x.d.includes(q)).sort((a, b) => ((b[sortKey] ?? -999) - (a[sortKey] ?? -999)));
+
+        // Top 10 districts chart: Transfer vs First Registration
+        const top12 = PEER_DATA.ntpc29.slice(0, 12);
+        const W = 560, H = 220, ml = 46, mr = 16, mt = 18, mb = 34;
+        const maxT = 6500;
+        const cw = (W - ml - mr) / top12.length;
+        const chartBars = top12.map((d, i) => {
+          const x = ml + i * cw;
+          const h1 = (d.yrTr / maxT) * (H - mt - mb);
+          const h2 = (d.firstReg / maxT) * (H - mt - mb);
+          const isBq = d.d === '板橋區';
+          const tip = `<b>${d.d}</b><br/>近一年移轉：<b>${d.yrTr.toLocaleString()}棟</b>（9月 ${d.m9Tr}棟, MoM ${d.m9Mom>=0?'+':''}${d.m9Mom}%）<br/>第一次登記(交屋)：<b>${d.firstReg.toLocaleString()}棟</b><br/>9月預售均價：<b>${d.preU ? d.preU+'萬' : '—'}</b>${d.preMax ? '（最高'+d.preMax+'萬）' : ''}<br/>成屋5年內/6年以上：${d.ex5?d.ex5+'萬':'—'} / ${d.ex6?d.ex6+'萬':'—'}`;
+          return `<g class="peer-tip-node cursor-pointer" data-tip="${tip.replace(/"/g, '&quot;')}">
+            <rect x="${x+3}" y="${H-mb-h1}" width="${cw*0.42}" height="${h1}" rx="2" fill="${isBq ? pal.c3 : pal.c1}" opacity="0.9"/>
+            <rect x="${x+3+cw*0.44}" y="${H-mb-h2}" width="${cw*0.40}" height="${h2}" rx="2" fill="${pal.c6}" opacity="0.85"/>
+            <text x="${x+cw/2}" y="${H-mb+14}" text-anchor="middle" fill="${isBq ? pal.c3 : pal.muted}" font-size="9.5" font-weight="${isBq?'700':'400'}">${d.d.replace('區','')}</text>
+          </g>`;
+        }).join('');
+
+        const rows29 = list.map((x, idx) => {
+          const isBq = x.d === '板橋區';
+          const gap = (x.preU != null && x.ex5 != null) ? (x.preU - x.ex5) : null;
+          return `<tr class="${isBq ? 'bg-[var(--chart-3)]/15 font-semibold' : 'hover:bg-[var(--muted)]/40'}">
+            <td class="py-1.5 pr-2 whitespace-nowrap ${isBq ? 'text-[var(--chart-3)] font-bold' : ''}">${x.d}</td>
+            <td class="py-1.5 px-1.5 text-right font-mono">${x.yrTr.toLocaleString()}</td>
+            <td class="py-1.5 px-1.5 text-right font-mono">${x.m9Tr} <span class="text-[10px] ${x.m9Mom>=0?'text-[var(--chart-2)]':'text-[var(--chart-5)]'}">${x.m9Mom>=0?'+':''}${x.m9Mom}%</span></td>
+            <td class="py-1.5 px-1.5 text-right font-mono text-[var(--chart-6)]">${x.firstReg.toLocaleString()}</td>
+            <td class="py-1.5 px-1.5 text-right font-mono">${x.preU ? x.preU.toFixed(1)+'萬' : '—'}</td>
+            <td class="py-1.5 px-1.5 text-right font-mono ${x.preMax>=110?'text-[var(--chart-3)] font-bold':''}">${x.preMax ? x.preMax+'萬' : '—'}</td>
+            <td class="py-1.5 px-1.5 text-right font-mono">${x.preCnt ?? '—'}</td>
+            <td class="py-1.5 px-1.5 text-right font-mono">${x.ex5 ? x.ex5+'萬' : '—'}</td>
+            <td class="py-1.5 px-1.5 text-right font-mono">${x.ex6 ? x.ex6+'萬' : '—'}</td>
+            <td class="py-1.5 pl-1.5 text-right font-mono ${gap!=null && gap>10?'text-[var(--chart-5)]':''}">${gap!=null ? (gap>=0?'+':'')+gap.toFixed(1) : '—'}</td>
+          </tr>`;
+        }).join('');
+
+        const hot10Rows = PEER_DATA.ntpcTop10Sep.map(h => {
+          const isBq = h.dist === '板橋區';
+          return `<tr class="${isBq ? 'bg-[var(--chart-3)]/15 cursor-pointer' : 'hover:bg-[var(--muted)]/40'}" ${isBq ? `onclick="jumpToProjectFilter('${h.name}')"` : ''}>
+            <td class="py-1.5 pr-1 font-bold ${isBq?'text-[var(--chart-3)]':'text-[var(--muted-foreground)]'}">#${h.rank}</td>
+            <td class="py-1.5 px-1.5 font-semibold ${isBq?'text-[var(--link)]':''}">${h.name}${isBq?' ↗':''}</td>
+            <td class="py-1.5 px-1.5 whitespace-nowrap">${h.dist.replace('區','')}</td>
+            <td class="py-1.5 px-1.5 text-right font-mono">${h.cnt}戶</td>
+            <td class="py-1.5 px-1.5 text-right font-mono">${h.avgU}萬</td>
+            <td class="py-1.5 px-1.5 text-right font-mono">${h.tot.toLocaleString()}萬</td>
+            <td class="py-1.5 pl-1.5 text-[11px] text-[var(--muted-foreground)]">${h.tom}｜${h.tag}</td>
+          </tr>`;
+        }).join('');
+
+        stage.innerHTML = `
+          <div class="lg:flex-1 lg:min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3">
+            <!-- Left: All 29 Districts Table -->
+            <div class="lg:col-span-7 bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-3.5 flex flex-col gap-2 lg:min-h-0">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="text-sm font-bold">新北市全 29 行政區熱區總覽（移轉 × 交屋潮 × 預售/成屋價差）</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">僑馥建經 2026/09（25/10–26/09移轉與首登、26/06成屋）＋甲桂林 2026/09預售實登</div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <input id="peerNtpcInput" type="text" value="${q}" placeholder="搜尋行政區..." class="w-24 text-xs px-2 py-1 rounded bg-[var(--muted)] border border-[var(--card-border)] text-[var(--foreground)] outline-none"/>
+                  <select id="peerNtpcSortSel" class="text-xs px-2 py-1 rounded bg-[var(--muted)] border border-[var(--card-border)] text-[var(--foreground)]">
+                    <option value="yrTr" ${sortKey==='yrTr'?'selected':''}>依近1年移轉</option>
+                    <option value="firstReg" ${sortKey==='firstReg'?'selected':''}>依第一次登記(交屋)</option>
+                    <option value="preU" ${sortKey==='preU'?'selected':''}>依9月預售均價</option>
+                    <option value="preMax" ${sortKey==='preMax'?'selected':''}>依預售最高價</option>
+                    <option value="ex5" ${sortKey==='ex5'?'selected':''}>依5年內成屋價</option>
+                  </select>
+                </div>
+              </div>
+              <div class="flex-1 min-h-0 overflow-auto thin-scroll">
+                <table class="w-full text-xs">
+                  <thead class="sticky top-0 bg-[var(--card)] border-b border-[var(--card-border)] text-[var(--muted-foreground)]">
+                    <tr>
+                      <th class="py-1.5 pr-2 text-left">行政區</th>
+                      <th class="py-1.5 px-1.5 text-right">年移轉</th>
+                      <th class="py-1.5 px-1.5 text-right">9月移轉</th>
+                      <th class="py-1.5 px-1.5 text-right">交屋首登</th>
+                      <th class="py-1.5 px-1.5 text-right">9月預售</th>
+                      <th class="py-1.5 px-1.5 text-right">最高價</th>
+                      <th class="py-1.5 px-1.5 text-right">預售戶</th>
+                      <th class="py-1.5 px-1.5 text-right">5年成屋</th>
+                      <th class="py-1.5 px-1.5 text-right">6年+成屋</th>
+                      <th class="py-1.5 pl-1.5 text-right">預售-5年</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-[var(--card-border)]">${rows29}</tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Right: Chart + Sep TOP 10 Hot Projects -->
+            <div class="lg:col-span-5 flex flex-col gap-3 lg:min-h-0">
+              <div class="bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-3.5 shrink-0">
+                <div class="flex items-center justify-between mb-1">
+                  <div class="text-xs font-bold">新北前 12 大區：年移轉量 vs. 交屋第一次登記</div>
+                  <div class="flex items-center gap-2.5 text-[11px] text-[var(--muted-foreground)]">
+                    <span><i class="inline-block w-2 h-2 rounded-sm mr-1" style="background:${pal.c1}"></i>年移轉(板橋黃)</span>
+                    <span><i class="inline-block w-2 h-2 rounded-sm mr-1" style="background:${pal.c6}"></i>交屋首登</span>
+                  </div>
+                </div>
+                <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">
+                  <line x1="${ml}" y1="${H-mb}" x2="${W-mr}" y2="${H-mb}" stroke="${pal.grid}"/>
+                  ${[0, 3000, 6000].map(v => {
+                    const y = H - mb - (v / maxT) * (H - mt - mb);
+                    return `<line x1="${ml}" y1="${y}" x2="${W-mr}" y2="${y}" stroke="${pal.grid}" stroke-dasharray="2 3"/><text x="${ml-5}" y="${y+3}" text-anchor="end" fill="${pal.muted}" font-size="9">${v}</text>`;
+                  }).join('')}
+                  ${chartBars}
+                </svg>
+              </div>
+              <div class="lg:flex-1 lg:min-h-0 bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-3.5 flex flex-col gap-1.5">
+                <div class="text-xs font-bold">2026/09 新北市熱銷建案 TOP 10（甲桂林 P.35）</div>
+                <div class="text-[11px] text-[var(--muted-foreground)]">板橋《新潤世界城》《遠雄合雅》雙雙入榜，點選可跳轉實登分析</div>
+                <div class="flex-1 min-h-0 overflow-auto thin-scroll">
+                  <table class="w-full text-xs">
+                    <tbody class="divide-y divide-[var(--card-border)]">${hot10Rows}</tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        const inp = document.getElementById('peerNtpcInput');
+        if (inp) inp.oninput = e => { state.peerNtpcSearch = e.target.value; renderPeers(); const el = document.getElementById('peerNtpcInput'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } };
+        const sel = document.getElementById('peerNtpcSortSel');
+        if (sel) sel.onchange = e => { state.peerNtpcSort = e.target.value; renderPeers(); };
+      }
+      else if (state.peerTab === 'pipeline') {
+        const pipeCards = PEER_DATA.pipeline.map((p, i) => `
+          <div class="bg-[var(--card)] border ${i<3 ? 'border-[var(--primary)]/50' : 'border-[var(--card-border)]'} rounded-xl p-3.5 flex flex-col gap-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-sm font-bold text-[var(--foreground)]">${p.name}</div>
+                <div class="text-xs text-[var(--muted-foreground)]">${p.area}｜${p.source}</div>
+              </div>
+              <span class="text-[11px] px-2 py-0.5 rounded-full font-semibold ${i<3 ? 'bg-[var(--primary)]/15 text-[var(--primary)]' : 'bg-[var(--muted)] text-[var(--muted-foreground)]'}">${p.status}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 bg-[var(--muted)]/50 rounded-lg p-2 text-xs">
+              <div><div class="text-[10px] text-[var(--muted-foreground)]">基地面積</div><div class="font-bold">${p.land}</div></div>
+              <div><div class="text-[10px] text-[var(--muted-foreground)]">預估總銷</div><div class="font-bold text-[var(--chart-3)]">${p.yi}</div></div>
+              <div><div class="text-[10px] text-[var(--muted-foreground)]">規劃戶數</div><div class="font-bold">${p.units}</div></div>
+            </div>
+            <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+              <span>樓層：<b class="text-[var(--foreground)]">${p.floor}</b></span>
+              <span>坪數：<b class="text-[var(--foreground)]">${p.pings}</b></span>
+            </div>
+            <div class="text-xs leading-relaxed text-[var(--muted-foreground)] border-t border-[var(--card-border)] pt-2">${p.note}</div>
+          </div>
+        `).join('');
+
+        const onlineRows = PEER_DATA.onlineHaiyue.map(h => {
+          const yRows = own.proj115.get(h.name) || own.projWin.get(h.name) || [];
+          const u = yRows.length ? yRows.reduce((s, r) => s + r.unit, 0) / yRows.length : 0;
+          const t = yRows.length ? yRows.reduce((s, r) => s + r.tot, 0) / yRows.length : 0;
+          const ha = yRows.length ? yRows.reduce((s, r) => s + r.houseArea, 0) / yRows.length : 0;
+          return `<tr class="hover:bg-[var(--muted)]/40 cursor-pointer" onclick="jumpToProjectFilter('${h.name}')">
+            <td class="py-2 pr-2 font-semibold text-[var(--link)] whitespace-nowrap">${h.name} ↗</td>
+            <td class="py-2 px-1.5 text-[var(--muted-foreground)]">${h.builder}</td>
+            <td class="py-2 px-1.5 text-right font-mono">${h.land} / ${h.units}</td>
+            <td class="py-2 px-1.5 text-right font-mono">${h.hyPrice}</td>
+            <td class="py-2 px-1.5 text-center"><span class="px-2 py-0.5 rounded bg-[var(--chart-2)]/15 text-[var(--chart-2)] font-semibold">${h.hyRate}</span></td>
+            <td class="py-2 px-1.5 text-right font-mono font-bold text-[var(--chart-3)]">${u ? u.toFixed(1)+'萬' : '—'}</td>
+            <td class="py-2 px-1.5 text-right font-mono">${t ? Math.round(t).toLocaleString()+'萬' : '—'}</td>
+            <td class="py-2 pl-1.5 text-right font-mono">${ha ? ha.toFixed(1)+'坪' : '—'}</td>
+          </tr>`;
+        }).join('');
+
+        stage.innerHTML = `
+          <div class="lg:flex-1 lg:min-h-0 flex flex-col gap-3 lg:overflow-y-auto thin-scroll pr-0.5">
+            <div>
+              <div class="text-sm font-bold mb-2">板橋三大預推指標案（合計總銷 167 億）與大型新案追蹤</div>
+              <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">${pipeCards}</div>
+            </div>
+            <div class="bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-3.5">
+              <div class="mb-2">
+                <div class="text-sm font-bold">板橋線上指標案：海悅 2026Q1 銷況對照 × 貴方最新 115 實登均價</div>
+                <div class="text-xs text-[var(--muted-foreground)]">點選任一案名即可交叉聯動貴方資料庫，檢視最新單價、總價與純房屋坪數</div>
+              </div>
+              <div class="overflow-x-auto thin-scroll">
+                <table class="w-full text-xs">
+                  <thead class="border-b border-[var(--card-border)] text-[var(--muted-foreground)]">
+                    <tr>
+                      <th class="py-1.5 pr-2 text-left">個案名稱</th>
+                      <th class="py-1.5 px-1.5 text-left">建商</th>
+                      <th class="py-1.5 px-1.5 text-right">基地 / 戶數</th>
+                      <th class="py-1.5 px-1.5 text-right">海悅Q1揭露價</th>
+                      <th class="py-1.5 px-1.5 text-center">同業揭露銷率</th>
+                      <th class="py-1.5 px-1.5 text-right">自有115均單</th>
+                      <th class="py-1.5 px-1.5 text-right">自有115均總</th>
+                      <th class="py-1.5 pl-1.5 text-right">均房坪(不含車)</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-[var(--card-border)]">${onlineRows}</tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+      else {
+        // Tab 4: 113-115 Historical Trends & 4-Quarter Peer Viewpoint Evolution
+        const qs = PEER_DATA.quarterlyMacro.map(m => {
+          const rs = own.qMap.get(m.q) || [];
+          const n = rs.length;
+          const u = n ? rs.reduce((s, r) => s + r.unit, 0) / n : null;
+          const t = n ? rs.reduce((s, r) => s + r.tot, 0) / n : null;
+          const ha = n ? rs.reduce((s, r) => s + r.houseArea, 0) / n : null;
+          return { ...m, n, bqU: u, bqT: t, bqHa: ha };
+        });
+
+        const W = 920, H = 225, ml = 46, mr = 46, mt = 24, mb = 34;
+        const step = (W - ml - mr) / qs.length;
+        const maxN = 620, minP = 55, maxP = 96;
+        const py = v => H - mb - ((v - minP) / (maxP - minP)) * (H - mt - mb);
+        const ny = v => H - mb - (v / maxN) * (H - mt - mb);
+
+        const bars = qs.map((d, i) => {
+          const cx = ml + (i + 0.5) * step;
+          const bh = (d.n / maxN) * (H - mt - mb);
+          const tip = `<b>${d.q}</b>${d.tag ? ' — ' + d.tag : ''}<br/>板橋實登：<b>${d.n}筆</b>｜均單 <b>${d.bqU?d.bqU.toFixed(1)+'萬':'—'}</b>｜均總 ${d.bqT?Math.round(d.bqT).toLocaleString()+'萬':'—'}｜均房坪 ${d.bqHa?d.bqHa.toFixed(1)+'坪':'—'}<br/>國泰指數新北：${d.cathay?d.cathay+'萬':'(僅至114Q4)'}<br/>同業實登新北均價：<b>${d.peerNtpc}萬/坪</b>`;
+          return `<g class="peer-tip-node cursor-pointer" data-tip="${tip.replace(/"/g, '&quot;')}">
+            <rect x="${cx - step*0.28}" y="${H - mb - bh}" width="${step*0.56}" height="${bh}" rx="3" fill="${pal.c1}" opacity="0.28"/>
+            <text x="${cx}" y="${H - mb + 14}" text-anchor="middle" fill="${pal.muted}" font-size="10">${d.q}</text>
+            ${d.tag ? `<text x="${cx}" y="${H - mb + 27}" text-anchor="middle" fill="${pal.c3}" font-size="8.5">${d.tag.slice(0,8)}</text>` : ''}
+          </g>`;
+        }).join('');
+
+        const bqPts = qs.map((d, i) => d.bqU ? `${(ml+(i+0.5)*step).toFixed(1)},${py(d.bqU).toFixed(1)}` : null).filter(Boolean).join(' ');
+        const ntPts = qs.map((d, i) => d.peerNtpc ? `${(ml+(i+0.5)*step).toFixed(1)},${py(d.peerNtpc).toFixed(1)}` : null).filter(Boolean).join(' ');
+        const caPts = qs.map((d, i) => d.cathay ? `${(ml+(i+0.5)*step).toFixed(1)},${py(d.cathay).toFixed(1)}` : null).filter(Boolean).join(' ');
+
+        const bqDots = qs.map((d, i) => d.bqU ? `<circle cx="${ml+(i+0.5)*step}" cy="${py(d.bqU)}" r="4" fill="${pal.c3}"/><text x="${ml+(i+0.5)*step}" y="${py(d.bqU)-7}" text-anchor="middle" fill="${pal.c3}" font-size="9.5" font-weight="700">${d.bqU.toFixed(1)}</text>` : '').join('');
+        const ntDots = qs.map((d, i) => `<circle cx="${ml+(i+0.5)*step}" cy="${py(d.peerNtpc)}" r="3.2" fill="${pal.c2}"/>`).join('');
+
+        const selAg = state.peerHistAgency;
+        const agPills = ['ALL', ...PEER_DATA.agencyHistory.map(a => a.agency)].map(k => `
+          <button data-hag="${k}" class="hag-btn ${selAg===k?'pill-active':'pill-idle'} text-xs px-2.5 py-1 rounded-md border cursor-pointer whitespace-nowrap">${k==='ALL'?'全部6機構':k}</button>
+        `).join('');
+
+        const shownAgs = selAg === 'ALL' ? PEER_DATA.agencyHistory : PEER_DATA.agencyHistory.filter(a => a.agency === selAg);
+        const cardsHtml = shownAgs.map(a => `
+          <div class="bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-3.5 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--card-border)] pb-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full" style="background:${a.color}"></span>
+                <span class="text-sm font-bold">${a.agency}</span>
+              </div>
+              <span class="text-xs px-2 py-0.5 rounded bg-[var(--muted)] text-[var(--muted-foreground)]">${a.badge}</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2.5">
+              ${a.q.map(item => `
+                <div class="bg-[var(--muted)]/45 border border-[var(--card-border)] rounded-lg p-2.5 space-y-1">
+                  <div class="text-[11px] font-semibold" style="color:${a.color}">${item.p}</div>
+                  <div class="text-xs font-bold text-[var(--foreground)]">${item.stance}</div>
+                  <div class="text-[11px] leading-relaxed text-[var(--muted-foreground)]">${item.data}</div>
+                  <div class="text-[11px] leading-relaxed text-[var(--foreground)]/90 border-t border-[var(--card-border)] pt-1 mt-1"><span class="text-[var(--chart-3)] font-semibold">板橋：</span>${item.bq}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `).join('');
+
+        stage.innerHTML = `
+          <div class="lg:flex-1 lg:min-h-0 flex flex-col gap-3 lg:overflow-y-auto thin-scroll pr-0.5">
+            <div class="bg-[var(--card)] border border-[var(--card-border)] rounded-xl p-3.5 shrink-0">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                <div>
+                  <div class="text-sm font-bold">113Q1–115Q4（12 季）板橋自有實登 vs. 新北同業／國泰指數演變</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">背景藍柱＝板橋單季純住筆數（右軸）；黃線＝板橋純住均價；綠線＝同業新北預售均價；紫虛線＝國泰新北指數（左軸）</div>
+                </div>
+                <div class="flex items-center gap-3 text-[11px] text-[var(--muted-foreground)]">
+                  <span><i class="inline-block w-2.5 h-0.5 mr-1 align-middle" style="background:${pal.c3}"></i>板橋實登均價</span>
+                  <span><i class="inline-block w-2.5 h-0.5 mr-1 align-middle" style="background:${pal.c2}"></i>同業新北均價</span>
+                  <span><i class="inline-block w-2.5 h-0.5 mr-1 align-middle" style="background:${pal.c4}"></i>國泰指數</span>
+                </div>
+              </div>
+              <svg viewBox="0 0 ${W} ${H}" class="w-full h-auto">
+                ${[60, 70, 80, 90].map(v => `<line x1="${ml}" y1="${py(v)}" x2="${W-mr}" y2="${py(v)}" stroke="${pal.grid}" stroke-dasharray="2 3"/><text x="${ml-6}" y="${py(v)+3}" text-anchor="end" fill="${pal.muted}" font-size="9.5">${v}萬</text>`).join('')}
+                ${[0, 300, 600].map(v => `<text x="${W-mr+6}" y="${ny(v)+3}" text-anchor="start" fill="${pal.muted}" font-size="9.5">${v}筆</text>`).join('')}
+                ${bars}
+                <polyline fill="none" stroke="${pal.c4}" stroke-width="2" stroke-dasharray="4 3" points="${caPts}"/>
+                <polyline fill="none" stroke="${pal.c2}" stroke-width="2.2" points="${ntPts}"/>
+                <polyline fill="none" stroke="${pal.c3}" stroke-width="2.6" points="${bqPts}"/>
+                ${ntDots}
+                ${bqDots}
+              </svg>
+            </div>
+
+            <div class="space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="text-sm font-bold">六大機構近 4 季觀點與新北板橋數據演變矩陣（2025Q4 → 2026Q4）</div>
+                <div class="flex items-center gap-1.5 overflow-x-auto thin-scroll">${agPills}</div>
+              </div>
+              ${cardsHtml}
+            </div>
+          </div>
+        `;
+        stage.querySelectorAll('.hag-btn').forEach(b => b.onclick = () => { state.peerHistAgency = b.dataset.hag; renderPeers(); });
+      }
+
+      // Bind sub-tabs & SVG tooltips
+      document.querySelectorAll('.ptab-btn').forEach(b => b.onclick = () => { state.peerTab = b.dataset.ptab; renderPeers(); });
+      stage.querySelectorAll('.peer-tip-node').forEach(el => {
+        el.addEventListener('mousemove', e => showTip(e, el.dataset.tip));
+        el.addEventListener('mouseleave', hideTip);
+      });
+    }
 
   </script>
 </body>
