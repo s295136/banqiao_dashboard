@@ -799,6 +799,16 @@
       return 6;
     }
 
+    function parseDateNum(dt, ym) {
+      const m = String(dt || '').match(/(\d+)\D+(\d+)\D+(\d+)/);
+      if (m) {
+        let y = +m[1];
+        if (y > 1911) y -= 1911;
+        return y * 10000 + (+m[2]) * 100 + (+m[3]);
+      }
+      return (ym || 0) * 100;
+    }
+
     function hydrateDataset(payload, isHotSwap) {
       if (!payload || !Array.isArray(payload.rows) || !payload.rows.length) return false;
       AREAS = payload.areas || [];
@@ -812,7 +822,7 @@
         isRes: r[8] === 1, isBench: r[9] === 1, isCancel: r[10] === 1,
         tot: r[11], hp: r[12], unit: r[13], totArea: r[14], houseArea: r[15],
         mainRatio: r[16], parkP: r[17], parkUnit: r[18], flr: r[19], maxFlr: r[20],
-        dt: r[21], unitNo: r[22],
+        dt: r[21], ymd: parseDateNum(r[21], r[1]), unitNo: r[22],
         pbI: getPriceBand(r[11]), pgI: getPingBand(r[15])
       }));
       ALL_YEARS = Array.from(new Set(ALL_ROWS.map(r => r.yr))).sort((a, b) => a - b);
@@ -2488,7 +2498,7 @@
         );
       }
       const arr = list.slice();
-      if (state.tblSort === 'ymDesc') arr.sort((a, b) => b.ym - a.ym || b.tot - a.tot);
+      if (state.tblSort === 'ymDesc') arr.sort((a, b) => b.ymd - a.ymd || b.tot - a.tot);
       else if (state.tblSort === 'unitDesc') arr.sort((a, b) => b.unit - a.unit);
       else if (state.tblSort === 'unitAsc') arr.sort((a, b) => a.unit - b.unit);
       else if (state.tblSort === 'totDesc') arr.sort((a, b) => b.tot - a.tot);
