@@ -492,14 +492,14 @@
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2 shrink-0">
               <div class="min-w-0">
                 <h2 class="text-xs font-bold">OpenStreetMap 建案座標熱度地圖（大小＝成交量、色階＝單價）</h2>
-                <div class="text-xs text-[var(--muted-foreground)]">整合內政部(115/11)人口/高齡/遷徙/學歷＋財政部(113)綜所稅所得；點生活圈或建案立即交叉篩選</div>
+                <div class="text-xs text-[var(--muted-foreground)]">點擊任意「里界內」彈出該里完整人口與所得視窗；點擊建案泡泡立即交叉篩選全站</div>
               </div>
               <div class="flex flex-wrap items-center gap-1.5 shrink-0 text-xs">
                 <label class="inline-flex items-center gap-1 px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] cursor-pointer select-none">
                   <input id="chkOsmCircles" type="checkbox" checked class="accent-[var(--success)]" /><span>生活圈</span>
                 </label>
                 <label class="inline-flex items-center gap-1 px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] cursor-pointer select-none">
-                  <input id="chkOsmVillages" type="checkbox" class="accent-[var(--primary)]" /><span>126里界</span>
+                  <input id="chkOsmVillages" type="checkbox" checked class="accent-[var(--primary)]" /><span>126里界</span>
                 </label>
                 <label class="inline-flex items-center gap-1 px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] cursor-pointer select-none">
                   <input id="chkOsmBubbles" type="checkbox" checked class="accent-[var(--primary)]" /><span>建案點</span>
@@ -676,6 +676,25 @@
       </section>
 
     </main>
+  </div>
+
+  <!-- Village Detail Popup Modal -->
+  <div id="villageModal" class="fixed inset-0 z-[90] hidden items-center justify-center p-3 sm:p-5 bg-black/65 backdrop-blur-[2px]">
+    <div id="villageModalCard" class="w-full max-w-2xl max-h-[88dvh] bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="shrink-0 px-4 sm:px-5 py-3.5 border-b border-[var(--border)] flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 id="vmTitle" class="text-base sm:text-lg font-bold tracking-tight">板橋區</h3>
+            <span id="vmAreaBadge" class="text-xs px-2 py-0.5 rounded-full bg-[var(--primary)]/15 text-[var(--primary)] border border-[var(--primary)]/40 font-medium"></span>
+            <span id="vmCode" class="text-xs font-mono text-[var(--muted-foreground)]"></span>
+          </div>
+          <div id="vmRanks" class="flex flex-wrap items-center gap-1.5 mt-1.5 text-xs"></div>
+        </div>
+        <button id="btnCloseVillageModal" class="shrink-0 px-2.5 py-1 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] text-xs cursor-pointer">✕ 關閉</button>
+      </div>
+      <div id="vmBody" class="flex-1 min-h-0 overflow-y-auto thin-scroll p-4 sm:p-5 space-y-4"></div>
+      <div id="vmFooter" class="shrink-0 px-4 sm:px-5 py-3 border-t border-[var(--border)] bg-[var(--background)]/60 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
+    </div>
   </div>
 
   <!-- Tooltip -->
@@ -1607,7 +1626,7 @@
     let osmBaseStyle = 'dark';
     let osmPolyMode = 'green';
     let osmShowCircles = true;
-    let osmShowVillages = false;
+    let osmShowVillages = true;
     let osmShowBubbles = true;
     let osmFittedOnce = false;
     let lastOsmBounds = null;
@@ -1662,9 +1681,12 @@
       }
       if (!osmMap) {
         osmMap = L.map(el, { center: [25.012, 121.460], zoom: 13, zoomControl: true, preferCanvas: true });
+        osmMap.createPane('paneCircles');  osmMap.getPane('paneCircles').style.zIndex = 410;
+        osmMap.createPane('paneVillages'); osmMap.getPane('paneVillages').style.zIndex = 420;
+        osmMap.createPane('paneBubbles');  osmMap.getPane('paneBubbles').style.zIndex = 430;
         setOsmBaseLayer(osmBaseStyle);
-        osmVillageLayer = L.layerGroup().addTo(osmMap);
         osmCircleLayer = L.layerGroup().addTo(osmMap);
+        osmVillageLayer = L.layerGroup().addTo(osmMap);
         osmMarkerLayer = L.layerGroup().addTo(osmMap);
         osmLabelLayer = L.layerGroup().addTo(osmMap);
       }
@@ -1752,35 +1774,43 @@
 
       const boundsPts = [];
 
-      // 2. 126 Official Village Layer (supports full demographic/income choropleth when enabled!)
+      // 2. 126 Official Village Layer (paneVillages sits ABOVE paneCircles so clicking inside any village opens its dedicated detail modal!)
       if (osmShowVillages && BANQIAO_GEO && Array.isArray(BANQIAO_GEO.villages)) {
         BANQIAO_GEO.villages.forEach(([vName, aName, rings]) => {
           const vdm = demoVillages[vName];
-          let vStroke = osmBaseStyle === 'dark' ? '#64748b' : '#475569';
+          const isSelectedV = activeModalVillage === vName;
+          let vStroke = osmBaseStyle === 'dark' ? 'rgba(148,163,184,0.45)' : 'rgba(51,65,85,0.45)';
           let vFill = '#64748b';
-          let vOp = 0.05;
+          let vOp = osmShowCircles ? 0.02 : 0.08;
           if (dMeta && vdm && vdm[dMeta.key] != null) {
             const c = heatColor((vdm[dMeta.key] - dMinV) / (dMaxV - dMinV));
             vFill = c;
-            vStroke = osmShowCircles ? (osmBaseStyle === 'dark' ? '#475569' : '#64748b') : c;
-            vOp = osmShowCircles ? 0.28 : 0.45;
+            vStroke = osmShowCircles ? (osmBaseStyle === 'dark' ? 'rgba(203,213,225,0.42)' : 'rgba(51,65,85,0.45)') : c;
+            vOp = osmShowCircles ? 0.24 : 0.45;
+          }
+          if (isSelectedV) {
+            vStroke = '#38bdf8';
+            vOp = Math.max(0.32, vOp + 0.14);
           }
           const poly = L.polygon(rings, {
+            pane: 'paneVillages',
             color: vStroke,
-            weight: 1,
-            dashArray: dMeta && !osmShowCircles ? null : '3,3',
+            weight: isSelectedV ? 2.6 : 0.9,
+            dashArray: (isSelectedV || (dMeta && !osmShowCircles)) ? null : '2,3',
             fillColor: vFill,
             fillOpacity: vOp
           });
           poly.bindTooltip(`
-            <div style="font-weight:700;">板橋區 ${vName} <span style="opacity:0.65;font-weight:400;">(${vdm ? vdm.code : ''})</span></div>
-            <div style="opacity:0.75;font-size:11px;">歸屬生活圈：${aName}</div>
+            <div style="font-weight:700;">板橋區 ${vName} <span style="opacity:0.65;font-weight:400;">(${aName})</span></div>
             ${buildDemoTooltipBlock(vdm)}
+            <div style="color:#38bdf8;font-size:11px;margin-top:4px;font-weight:600;">點擊此里開啟完整統計視窗 →</div>
           `, { className: 'osm-tip', sticky: true });
-          poly.on('mouseover', () => poly.setStyle({ weight: 2.2, fillOpacity: Math.min(0.68, vOp + 0.18) }));
-          poly.on('mouseout', () => poly.setStyle({ weight: 1, fillOpacity: vOp }));
-          const ai = AREAS.indexOf(aName);
-          if (ai >= 0) poly.on('click', () => toggleSet(state.cfAreas, ai));
+          poly.on('mouseover', () => poly.setStyle({ color: '#38bdf8', weight: 2.2, dashArray: null, fillOpacity: Math.min(0.65, vOp + 0.18) }));
+          poly.on('mouseout', () => poly.setStyle({ color: vStroke, weight: isSelectedV ? 2.6 : 0.9, dashArray: (isSelectedV || (dMeta && !osmShowCircles)) ? null : '2,3', fillOpacity: vOp }));
+          poly.on('click', (ev) => {
+            L.DomEvent.stopPropagation(ev);
+            openVillageModal(vName, aName, rings);
+          });
           poly.addTo(osmVillageLayer);
         });
       }
@@ -1814,6 +1844,7 @@
           }
 
           const poly = L.polygon(obj.rings, {
+            pane: 'paneCircles',
             color: strokeCol,
             weight: sel ? 3 : (hasData || dMeta ? 2 : 1),
             opacity: hasData || dMeta ? 0.92 : 0.35,
@@ -1894,6 +1925,7 @@
           const sel = state.cfProjs.has(it.pi);
 
           const mk = L.circleMarker([it.lat, it.lng], {
+            pane: 'paneBubbles',
             radius: rad,
             color: sel ? '#ffffff' : (osmBaseStyle === 'dark' ? '#0c111d' : '#ffffff'),
             weight: sel ? 3 : 1.2,
@@ -2584,6 +2616,250 @@
         rows.map(r => [r.dt, r.yr, AREAS[r.areaI], PROJECTS[r.projI][0], PROJECTS[r.projI][4], r.unitNo, r.flr, r.maxFlr, ROOMS[r.rmI], r.tot, r.hp, r.unit, r.houseArea, r.mainRatio, r.parkP, EVENTS[r.evI], r.isBench?'是':'否', r.isCancel?'是':'否'])
       );
     };
+
+
+    // ================= VILLAGE DETAIL POPUP MODAL (126 里專屬情報視窗) =================
+    let activeModalVillage = null;
+
+    function pipRing(lat, lng, ring) {
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const yi = ring[i][0], xi = ring[i][1];
+        const yj = ring[j][0], xj = ring[j][1];
+        if (((yi > lat) !== (yj > lat)) && (lng < (xj - xi) * (lat - yi) / (yj - yi + 1e-15) + xi)) {
+          inside = !inside;
+        }
+      }
+      return inside;
+    }
+
+    function computeBanqiaoBenchmarks() {
+      const vs = Object.entries((typeof BANQIAO_DEMO !== 'undefined' && BANQIAO_DEMO.villages) || {});
+      if (!vs.length) return null;
+      let pop = 0, hh = 0, taxUnits = 0, taxSum = 0;
+      vs.forEach(([, d]) => {
+        pop += d.pop; hh += d.hh;
+        taxUnits += d.taxUnits || 0;
+        taxSum += (d.incAvg || 0) * (d.taxUnits || 0);
+      });
+      const avgOf = k => vs.reduce((s, [, d]) => s + (d[k] || 0), 0) / vs.length;
+      const rankOf = (vName, k, desc = true) => {
+        const sorted = vs.slice().sort((a, b) => desc ? (b[1][k] - a[1][k]) : (a[1][k] - b[1][k]));
+        return sorted.findIndex(([n]) => n === vName) + 1;
+      };
+      return {
+        totalVillages: vs.length,
+        bqPop: pop,
+        bqPph: hh ? pop / hh : 2.3,
+        bqIncAvg: taxUnits ? taxSum / taxUnits : avgOf('incAvg'),
+        bqP65: avgOf('p65'),
+        bqColPct: avgOf('colPct'),
+        bqAging: avgOf('aging'),
+        bqG5y: avgOf('g5y'),
+        rankOf
+      };
+    }
+
+    function openVillageModal(vName, aName, rings) {
+      const modal = document.getElementById('villageModal');
+      if (!modal || typeof BANQIAO_DEMO === 'undefined') return;
+      const vdm = BANQIAO_DEMO.villages[vName];
+      if (!vdm) return;
+
+      activeModalVillage = vName;
+      const bm = computeBanqiaoBenchmarks();
+      const totalV = bm ? bm.totalVillages : 126;
+
+      // Ranks across all 126 Banqiao villages
+      const rInc = bm.rankOf(vName, 'incAvg', true);
+      const rGrow = bm.rankOf(vName, 'g5y', true);
+      const rCol = bm.rankOf(vName, 'colPct', true);
+      const rYoung = bm.rankOf(vName, 'p65', false);
+
+      // Derive 3-stage age composition cleanly
+      const p65 = vdm.p65 || 0;
+      const p0_14 = vdm.aging > 0 ? Math.min(40, Math.round((p65 / (vdm.aging / 100)) * 10) / 10) : 0;
+      const p15_64 = Math.max(0, Math.round((100 - p65 - p0_14) * 10) / 10);
+
+      // Find projects physically located inside this village polygon from currently FILTERED rows
+      const vRings = rings || ((BANQIAO_GEO.villages.find(v => v[0] === vName) || [])[2] || []);
+      const projInside = new Map();
+      FILTERED.forEach(r => {
+        const p = PROJECTS[r.projI];
+        if (!p || !vRings.length) return;
+        if (vRings.some(rg => pipRing(p[2], p[3], rg))) {
+          if (!projInside.has(r.projI)) projInside.set(r.projI, []);
+          projInside.get(r.projI).push(r);
+        }
+      });
+      const inRows = Array.from(projInside.values()).flat();
+      const inProjList = Array.from(projInside.entries()).map(([pi, rows]) => ({
+        pi, name: PROJECTS[pi][0], addr: PROJECTS[pi][4], n: rows.length,
+        uAvg: quickStats(rows.map(x => x.unit)).mean,
+        tAvg: quickStats(rows.map(x => x.tot)).mean,
+        pAvg: quickStats(rows.map(x => x.houseArea)).mean,
+        isBench: rows.some(x => x.isBench)
+      })).sort((a, b) => b.n - a.n);
+
+      // Header
+      document.getElementById('vmTitle').textContent = `新北市板橋區 ${vName}`;
+      document.getElementById('vmAreaBadge').textContent = `${aName}生活圈`;
+      document.getElementById('vmCode').textContent = vdm.code ? `代碼 ${vdm.code.slice(0,8)}-${vdm.code.slice(8)}` : '';
+      document.getElementById('vmRanks').innerHTML = `
+        <span class="px-2 py-0.5 rounded bg-[var(--secondary)] tabular-nums">所得第 <b>${rInc}</b> / ${totalV} 里</span>
+        <span class="px-2 py-0.5 rounded bg-[var(--secondary)] tabular-nums">5年成長第 <b>${rGrow}</b> / ${totalV} 里</span>
+        <span class="px-2 py-0.5 rounded bg-[var(--secondary)] tabular-nums">學歷第 <b>${rCol}</b> / ${totalV} 里</span>
+        <span class="px-2 py-0.5 rounded bg-[var(--secondary)] tabular-nums">年輕度第 <b>${rYoung}</b> / ${totalV} 里</span>
+      `;
+
+      const pctBar = (label, valTxt, rank, total, color) => {
+        const pct = Math.max(4, Math.round(((total - rank + 1) / total) * 100));
+        return `
+          <div class="space-y-1 text-xs">
+            <div class="flex justify-between tabular-nums">
+              <span class="text-[var(--muted-foreground)]">${label}</span>
+              <span><b>${valTxt}</b> <span class="text-[var(--muted-foreground)]">（全板橋前 ${Math.max(1, Math.round(rank / total * 100))}%・第${rank}名）</span></span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
+              <div class="h-full rounded-full" style="width:${pct}%; background:${color}"></div>
+            </div>
+          </div>`;
+      };
+
+      const g5Col = vdm.g5y >= 0 ? 'var(--success)' : 'var(--error)';
+      const migCol = vdm.mig1y >= 0 ? 'var(--success)' : 'var(--error)';
+
+      document.getElementById('vmBody').innerHTML = `
+        <!-- 4 Core KPI Cards -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs tabular-nums">
+          <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+            <div class="text-[var(--muted-foreground)]">常住人口 (115/11)</div>
+            <div class="text-lg font-bold mt-0.5">${vdm.pop.toLocaleString()} <span class="text-xs font-normal">人</span></div>
+            <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5">${vdm.hh.toLocaleString()} 戶・${fmt(vdm.pph,2)} 人/戶</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+            <div class="text-[var(--muted-foreground)]">平均所得 (113年)</div>
+            <div class="text-lg font-bold mt-0.5 text-[var(--warning)]">${fmt(vdm.incAvg,1)} <span class="text-xs font-normal">萬/戶</span></div>
+            <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5">中位 ${fmt(vdm.incMed,1)}萬・${vdm.taxUnits.toLocaleString()}申報戶</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+            <div class="text-[var(--muted-foreground)]">5年成長 / 淨遷徙</div>
+            <div class="text-lg font-bold mt-0.5" style="color:${g5Col}">${vdm.g5y >= 0 ? '+' : ''}${fmt(vdm.g5y,1)}%</div>
+            <div class="text-[11px] mt-0.5">近1年遷徙 <b style="color:${migCol}">${vdm.mig1y >= 0 ? '+' : ''}${vdm.mig1y}</b>｜自然 ${vdm.nat1y >= 0 ? '+' : ''}${vdm.nat1y}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+            <div class="text-[var(--muted-foreground)]">高齡化 / 大專學歷</div>
+            <div class="text-lg font-bold mt-0.5 text-[var(--primary)]">${fmt(vdm.colPct,1)}% <span class="text-xs font-normal">大專+</span></div>
+            <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5">65+佔 ${fmt(p65,1)}%・老化 ${fmt(vdm.aging,1)}</div>
+          </div>
+        </div>
+
+        <!-- 3-Stage Age Structure Bar -->
+        <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-bold">三階段年齡結構與扶養指標</span>
+            <span class="text-[var(--muted-foreground)] tabular-nums">扶養比 <b>${fmt(vdm.dep,1)}%</b>｜20–39歲核心購屋族 <b>${fmt(vdm.p2039,1)}%</b></span>
+          </div>
+          <div class="w-full h-3.5 rounded-full overflow-hidden flex bg-[var(--secondary)]">
+            <div style="width:${p0_14}%; background:var(--chart-2)" title="0-14歲 ${p0_14}%"></div>
+            <div style="width:${p15_64}%; background:var(--chart-1)" title="15-64歲 ${p15_64}%"></div>
+            <div style="width:${p65}%; background:var(--chart-5)" title="65歲+ ${p65}%"></div>
+          </div>
+          <div class="flex flex-wrap justify-between gap-2 tabular-nums">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:var(--chart-2)"></span>0–14歲幼年 <b>${fmt(p0_14,1)}%</b></span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:var(--chart-1)"></span>15–64歲青壯年 <b>${fmt(p15_64,1)}%</b></span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:var(--chart-5)"></span>65歲+高齡 <b>${fmt(p65,1)}%</b>（板橋里均 ${fmt(bm.bqP65,1)}%）</span>
+          </div>
+        </div>
+
+        <!-- Relative Ranking Bars across 126 Banqiao Villages -->
+        <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] space-y-2.5">
+          <div class="text-xs font-bold">板橋 126 里相對競爭力定位</div>
+          ${pctBar('綜合所得水準（板橋均 ' + fmt(bm.bqIncAvg,1) + ' 萬）', fmt(vdm.incAvg,1) + ' 萬/戶', rInc, totalV, 'var(--chart-3)')}
+          ${pctBar('15歲+大專學歷（板橋里均 ' + fmt(bm.bqColPct,1) + '%）', fmt(vdm.colPct,1) + '%', rCol, totalV, 'var(--chart-1)')}
+          ${pctBar('近5年人口成長（板橋里均 ' + fmt(bm.bqG5y,1) + '%）', (vdm.g5y >= 0 ? '+' : '') + fmt(vdm.g5y,1) + '%', rGrow, totalV, 'var(--chart-2)')}
+          ${pctBar('人口年輕化（65歲+越低排名越前）', fmt(p65,1) + '% 高齡', rYoung, totalV, 'var(--chart-6)')}
+        </div>
+
+        <!-- In-Village Real Estate Projects (from current Dashboard filters) -->
+        <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-bold">本里實價登錄預售建案（依目前左側年份／篩選）</span>
+            <span class="text-[var(--muted-foreground)] tabular-nums">${inRows.length ? `共 ${inRows.length.toLocaleString()} 筆・平均 ${fmt(quickStats(inRows.map(x=>x.unit)).mean,1)} 萬/坪` : '目前條件內無預售揭露'}</span>
+          </div>
+          ${inProjList.length ? `
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left border-collapse tabular-nums">
+                <thead class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                  <tr><th class="py-1 pr-2">建案名稱（點擊篩選）</th><th class="py-1 px-2 text-right">筆數</th><th class="py-1 px-2 text-right">平均單價</th><th class="py-1 px-2 text-right">平均總價</th><th class="py-1 pl-2 text-right">平均房屋坪</th></tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--card-border)]">
+                  ${inProjList.map(p => `
+                    <tr class="vm-proj-row cursor-pointer hover:bg-[var(--secondary)]/50" data-pi="${p.pi}">
+                      <td class="py-1.5 pr-2 font-medium text-[var(--link)]">${p.isBench ? '★ ' : ''}${p.name}</td>
+                      <td class="py-1.5 px-2 text-right">${p.n}</td>
+                      <td class="py-1.5 px-2 text-right font-semibold text-[var(--primary)]">${fmt(p.uAvg,1)}萬</td>
+                      <td class="py-1.5 px-2 text-right">${fmt(p.tAvg,0)}萬</td>
+                      <td class="py-1.5 pl-2 text-right">${fmt(p.pAvg,1)}坪</td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : `<div class="text-[var(--muted-foreground)] py-1">本里在目前篩選年份範圍內無預售屋交易（可切換左側「全部 15 年」查看更多歷史建案）。</div>`}
+        </div>
+      `;
+
+      // Sibling villages in the same living circle for quick jumping
+      const circleObj = BANQIAO_GEO.circles[aName];
+      const siblings = circleObj ? circleObj.villages : [];
+      const ai = AREAS.indexOf(aName);
+
+      document.getElementById('vmFooter').innerHTML = `
+        <div class="flex flex-wrap items-center gap-1 max-w-md overflow-x-auto thin-scroll">
+          <span class="text-[var(--muted-foreground)] mr-1">同生活圈其他里：</span>
+          ${siblings.slice(0, 12).map(sv => `
+            <button class="vm-sib-btn px-2 py-0.5 rounded border text-xs cursor-pointer ${sv === vName ? 'pill-active' : 'pill-idle'}" data-sv="${sv}">${sv}</button>
+          `).join('')}
+          ${siblings.length > 12 ? `<span class="text-[var(--muted-foreground)]">…共${siblings.length}里</span>` : ''}
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          ${ai >= 0 ? `<button id="btnVmFilterArea" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer font-medium">交叉篩選「${aName}」</button>` : ''}
+        </div>
+      `;
+
+      document.getElementById('vmBody').querySelectorAll('.vm-proj-row').forEach(tr => {
+        tr.onclick = () => {
+          closeVillageModal();
+          toggleSet(state.cfProjs, +tr.dataset.pi);
+        };
+      });
+      document.getElementById('vmFooter').querySelectorAll('.vm-sib-btn').forEach(b => {
+        b.onclick = () => openVillageModal(b.dataset.sv, aName, null);
+      });
+      const btnFA = document.getElementById('btnVmFilterArea');
+      if (btnFA) btnFA.onclick = () => { closeVillageModal(); toggleSet(state.cfAreas, ai); };
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      drawGeoMap();
+    }
+
+    function closeVillageModal() {
+      const modal = document.getElementById('villageModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      activeModalVillage = null;
+      if (state.view === 'geo') drawGeoMap();
+    }
+
+    document.getElementById('btnCloseVillageModal').onclick = closeVillageModal;
+    document.getElementById('villageModal').onclick = e => {
+      if (e.target.id === 'villageModal') closeVillageModal();
+    };
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && activeModalVillage) closeVillageModal();
+    });
 
     window.addEventListener('resize', renderCurrentView);
     window.addEventListener('themechange', renderCurrentView);
