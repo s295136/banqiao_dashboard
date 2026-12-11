@@ -1816,6 +1816,11 @@
       return _incRankCache;
     }
 
+    function calcPr(rank, total) {
+      if (!rank || !total) return 0;
+      return Math.min(99, Math.max(1, Math.round(((total - rank) / total) * 100)));
+    }
+
     function buildDemoTooltipBlock(dm, vName) {
       if (!dm) return '';
       const g5Color = dm.g5y >= 0 ? '#34d399' : '#f87171';
@@ -1824,7 +1829,7 @@
       if (vName) {
         const rc = getIncomeRankCache().areaMap[vName];
         if (rc) {
-          rankLine = `<div style="margin-top:2px;color:#fbbf24;">所得排名：<b>${rc.aName} 第 ${rc.areaRank}/${rc.areaTotal} 里</b>｜<b>板橋區 第 ${rc.bqRank}/${rc.bqTotal} 里</b></div>`;
+          rankLine = `<div style="margin-top:2px;color:#fbbf24;">所得排名：<b>${rc.aName} 第 ${rc.areaRank}/${rc.areaTotal} 里</b>｜<b>板橋區 第 ${rc.bqRank}/${rc.bqTotal} 里 (PR ${calcPr(rc.bqRank, rc.bqTotal)})</b></div>`;
         }
       }
       return `
@@ -2827,24 +2832,29 @@
         isBench: rows.some(x => x.isBench)
       })).sort((a, b) => b.n - a.n);
 
+      const prInc = calcPr(rInc, totalV);
+      const prGrow = calcPr(rGrow, totalV);
+      const prCol = calcPr(rCol, totalV);
+
       // Header
       document.getElementById('vmTitle').textContent = `新北市板橋區 ${vName}`;
       document.getElementById('vmAreaBadge').textContent = `${aName}生活圈`;
       document.getElementById('vmCode').textContent = vdm.code ? `代碼 ${vdm.code.slice(0,8)}-${vdm.code.slice(8)}` : '';
       document.getElementById('vmRanks').innerHTML = `
         <span class="px-2 py-0.5 rounded bg-[var(--warning)]/15 text-[var(--warning)] border border-[var(--warning)]/40 tabular-nums font-medium">所得：${aName} 第 <b>${rIncArea}</b> / ${areaTotalV} 里</span>
-        <span class="px-2 py-0.5 rounded bg-[var(--warning)]/15 text-[var(--warning)] border border-[var(--warning)]/40 tabular-nums font-medium">所得：板橋區 第 <b>${rInc}</b> / ${totalV} 里</span>
-        <span class="px-2 py-0.5 rounded bg-[var(--secondary)] tabular-nums">成長第 <b>${rGrow}</b> / ${totalV}</span>
-        <span class="px-2 py-0.5 rounded bg-[var(--secondary)] tabular-nums">學歷第 <b>${rCol}</b> / ${totalV}</span>
+        <span class="px-2 py-0.5 rounded bg-[var(--warning)]/15 text-[var(--warning)] border border-[var(--warning)]/40 tabular-nums font-medium">所得：板橋區 第 <b>${rInc}</b> / ${totalV} 里（PR <b>${prInc}</b>）</span>
+        <span class="px-2 py-0.5 rounded bg-[var(--secondary)] tabular-nums">成長第 <b>${rGrow}</b> / ${totalV}（PR <b>${prGrow}</b>）</span>
+        <span class="px-2 py-0.5 rounded bg-[var(--secondary)] tabular-nums">學歷第 <b>${rCol}</b> / ${totalV}（PR <b>${prCol}</b>）</span>
       `;
 
       const pctBar = (label, valTxt, rank, total, color) => {
         const pct = Math.max(4, Math.round(((total - rank + 1) / total) * 100));
+        const pr = calcPr(rank, total);
         return `
           <div class="space-y-1 text-xs">
             <div class="flex justify-between tabular-nums">
               <span class="text-[var(--muted-foreground)]">${label}</span>
-              <span><b>${valTxt}</b> <span class="text-[var(--muted-foreground)]">（全板橋前 ${Math.max(1, Math.round(rank / total * 100))}%・第${rank}名）</span></span>
+              <span><b>${valTxt}</b> <span class="text-[var(--muted-foreground)]">（PR <b class="text-[var(--foreground)]">${pr}</b>・全板橋前 ${Math.max(1, Math.round(rank / total * 100))}%・第${rank}名）</span></span>
             </div>
             <div class="w-full h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
               <div class="h-full rounded-full" style="width:${pct}%; background:${color}"></div>
@@ -2866,7 +2876,8 @@
           <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--warning)]/45">
             <div class="text-[var(--muted-foreground)]">平均所得 (113年)</div>
             <div class="text-lg font-bold mt-0.5 text-[var(--warning)]">${fmt(vdm.incAvg,1)} <span class="text-xs font-normal">萬/戶</span></div>
-            <div class="text-[11px] font-semibold mt-0.5">${aName} 第 ${rIncArea}/${areaTotalV}・板橋 第 ${rInc}/${totalV}</div>
+            <div class="text-[11px] font-semibold mt-0.5">${aName} 第 ${rIncArea}/${areaTotalV}</div>
+            <div class="text-[11px] font-semibold">板橋 第 ${rInc}/${totalV}・PR ${prInc}</div>
             <div class="text-[11px] text-[var(--muted-foreground)]">中位 ${fmt(vdm.incMed,1)}萬・${vdm.taxUnits.toLocaleString()}戶</div>
           </div>
           <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
@@ -2912,7 +2923,7 @@
         <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] space-y-2 text-xs">
           <div class="flex items-center justify-between">
             <span class="font-bold">「${aName}」各里 113 年所得排行（共 ${areaTotalV} 里・點擊可切換檢視）</span>
-            <span class="text-[var(--muted-foreground)] tabular-nums">本里：圈內第 <b>${rIncArea}/${areaTotalV}</b>｜板橋第 <b>${rInc}/${totalV}</b></span>
+            <span class="text-[var(--muted-foreground)] tabular-nums">本里：圈內第 <b>${rIncArea}/${areaTotalV}</b>｜板橋第 <b>${rInc}/${totalV}</b>（PR <b>${prInc}</b>）</span>
           </div>
           <div class="max-h-44 overflow-y-auto thin-scroll">
             <table class="w-full text-xs text-left border-collapse tabular-nums">
@@ -2922,7 +2933,7 @@
                   <th class="py-1 px-2">里名</th>
                   <th class="py-1 px-2 text-right">平均所得(萬/戶)</th>
                   <th class="py-1 px-2 text-right">所得中位</th>
-                  <th class="py-1 pl-2 text-right">板橋區排名 (126里)</th>
+                  <th class="py-1 pl-2 text-right">板橋區排名 (126里 / PR)</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-[var(--card-border)]">
@@ -2932,7 +2943,7 @@
                     <td class="py-1.5 px-2 ${item.vName === vName ? 'text-[var(--warning)]' : ''}">${item.vName}${item.vName === vName ? '（目前）' : ''}</td>
                     <td class="py-1.5 px-2 text-right font-semibold text-[var(--warning)]">${fmt(item.incAvg,1)} 萬</td>
                     <td class="py-1.5 px-2 text-right text-[var(--muted-foreground)]">${fmt(item.incMed,1)} 萬</td>
-                    <td class="py-1.5 pl-2 text-right">第 <b>${item.bqRank}</b> / ${item.bqTotal} 里</td>
+                    <td class="py-1.5 pl-2 text-right whitespace-nowrap">第 <b>${item.bqRank}</b> / ${item.bqTotal} 里 <span class="text-[var(--muted-foreground)]">(PR ${calcPr(item.bqRank, item.bqTotal)})</span></td>
                   </tr>`).join('')}
               </tbody>
             </table>
