@@ -200,6 +200,23 @@
       color: #0f172a;
       border-color: rgba(5, 150, 105, 0.55);
     }
+    /* Resizable Geo / Scatter Split Pane (Desktop lg+) */
+    #geoSplitWrap { --geo-left-pct: 50%; }
+    @media (min-width: 1024px) {
+      #geoLeftPane { flex: 0 0 calc(var(--geo-left-pct) - 7px); width: calc(var(--geo-left-pct) - 7px); min-width: 240px; }
+      #geoRightPane { flex: 1 1 0%; min-width: 260px; }
+    }
+    #geoSplitter { touch-action: none; }
+    #geoSplitter .splitter-bar {
+      width: 4px; height: 48px; border-radius: 9999px;
+      background: var(--border); transition: background .15s, height .15s, width .15s, box-shadow .15s;
+    }
+    #geoSplitter:hover .splitter-bar, #geoSplitter.dragging .splitter-bar {
+      width: 5px; height: 72px; background: var(--primary);
+      box-shadow: 0 0 10px rgba(96,165,250,.45);
+    }
+    body.geo-resizing { cursor: col-resize !important; user-select: none !important; }
+    body.geo-resizing #osmMap, body.geo-resizing #scatterCanvas { pointer-events: none !important; }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased h-[100dvh] overflow-hidden flex">
@@ -495,9 +512,9 @@
 
       <!-- ================= VIEW 3: GEO MAP & SCATTER EXPLORER ================= -->
       <section id="view-geo" class="view-pane lg:h-full flex-col gap-3">
-        <div class="flex-1 min-h-0 grid grid-cols-12 gap-3">
+        <div id="geoSplitWrap" class="flex-1 min-h-0 flex flex-col lg:flex-row gap-3 lg:gap-0">
           <!-- Left: Real OpenStreetMap (Leaflet) Interactive Bubble Map -->
-          <div class="col-span-12 lg:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-[340px] lg:min-h-0">
+          <div id="geoLeftPane" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-[340px] lg:min-h-0">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2 shrink-0">
               <div class="min-w-0">
                 <h2 class="text-xs font-bold">OpenStreetMap 建案座標熱度地圖（大小＝成交量、色階＝單價）</h2>
@@ -536,9 +553,14 @@
             </div>
           </div>
 
+          <!-- Center Draggable Splitter (Desktop lg+) -->
+          <div id="geoSplitter" title="左右拖曳調整畫面比例（雙擊還原 50:50）" class="hidden lg:flex w-3.5 shrink-0 cursor-col-resize select-none items-center justify-center relative group">
+            <div class="splitter-bar"></div>
+          </div>
+
           <!-- Right: Multi-Axis Scatter Explorer -->
-          <div class="col-span-12 lg:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-[260px] lg:min-h-0">
-            <div class="flex items-center justify-between gap-2 pb-2 shrink-0">
+          <div id="geoRightPane" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-[260px] lg:min-h-0">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 shrink-0">
               <div>
                 <h2 class="text-xs font-bold">多維散佈分析（最多取樣 3,500 筆加速繪製）</h2>
                 <div class="text-xs text-[var(--muted-foreground)]">滑鼠移至圓點檢視該筆建案、樓層、日期與價坪細節</div>
@@ -559,6 +581,11 @@
                   <option value="room">色：房型</option>
                   <option value="year">色：年度新舊</option>
                 </select>
+                <div class="hidden lg:inline-flex items-center rounded border border-[var(--border)] bg-[var(--background)] overflow-hidden" title="快速切換左右畫面比例（亦可拖曳中間分隔條）">
+                  <button type="button" data-gsplit="26" class="gsplit-preset px-1.5 py-1 text-[11px] hover:bg-[var(--muted)] cursor-pointer transition whitespace-nowrap" title="往左展開散佈圖（散佈 74%）">◀ 放大</button>
+                  <button type="button" data-gsplit="50" class="gsplit-preset px-1.5 py-1 text-[11px] border-x border-[var(--border)] hover:bg-[var(--muted)] cursor-pointer transition whitespace-nowrap" title="還原 50:50">50:50</button>
+                  <button type="button" data-gsplit="70" class="gsplit-preset px-1.5 py-1 text-[11px] hover:bg-[var(--muted)] cursor-pointer transition whitespace-nowrap" title="往右放大地圖（地圖 70%）">地圖 ▶</button>
+                </div>
               </div>
             </div>
             <div class="flex-1 min-h-[300px] lg:min-h-0 relative rounded-lg bg-[var(--background)] border border-[var(--card-border)] overflow-hidden">
@@ -3602,6 +3629,96 @@
         el.addEventListener('mouseleave', hideTip);
       });
     }
+
+
+    // ================= GEO / SCATTER RESIZABLE SPLITTER =================
+    (function initGeoSplitter() {
+      const wrap = document.getElementById('geoSplitWrap');
+      const splitter = document.getElementById('geoSplitter');
+      const rightPane = document.getElementById('geoRightPane');
+      if (!wrap || !splitter) return;
+
+      let pct = parseFloat(localStorage.getItem('banqiao_geo_split_pct') || '50');
+      if (!isFinite(pct) || pct < 20 || pct > 80) pct = 50;
+      let rafId = null;
+
+      function syncGeoCharts() {
+        if (typeof osmMap !== 'undefined' && osmMap) osmMap.invalidateSize(false);
+        if (state.view === 'geo' && typeof drawScatterPlot === 'function') drawScatterPlot();
+      }
+
+      function applySplit(newPct, persist = false) {
+        pct = Math.max(20, Math.min(80, newPct));
+        wrap.style.setProperty('--geo-left-pct', pct.toFixed(2) + '%');
+        document.querySelectorAll('.gsplit-preset').forEach(b => {
+          const target = parseFloat(b.dataset.gsplit);
+          const active = Math.abs(pct - target) < 3;
+          b.style.color = active ? 'var(--primary)' : '';
+          b.style.fontWeight = active ? '700' : '';
+        });
+        if (persist) {
+          try { localStorage.setItem('banqiao_geo_split_pct', pct.toFixed(1)); } catch (_) {}
+        }
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(() => { syncGeoCharts(); rafId = null; });
+      }
+
+      applySplit(pct, false);
+
+      let dragging = false;
+      splitter.addEventListener('pointerdown', e => {
+        dragging = true;
+        splitter.classList.add('dragging');
+        document.body.classList.add('geo-resizing');
+        splitter.setPointerCapture(e.pointerId);
+        e.preventDefault();
+      });
+
+      splitter.addEventListener('pointermove', e => {
+        if (!dragging) return;
+        const rect = wrap.getBoundingClientRect();
+        if (!rect.width) return;
+        const rel = ((e.clientX - rect.left) / rect.width) * 100;
+        applySplit(rel, false);
+      });
+
+      function endDrag(e) {
+        if (!dragging) return;
+        dragging = false;
+        splitter.classList.remove('dragging');
+        document.body.classList.remove('geo-resizing');
+        try { splitter.releasePointerCapture(e.pointerId); } catch (_) {}
+        applySplit(pct, true);
+        setTimeout(syncGeoCharts, 50);
+      }
+      splitter.addEventListener('pointerup', endDrag);
+      splitter.addEventListener('pointercancel', endDrag);
+
+      // Double-click center bar to reset 50:50
+      splitter.addEventListener('dblclick', () => {
+        applySplit(50, true);
+        setTimeout(syncGeoCharts, 50);
+      });
+
+      // Quick preset buttons (◀ Map 68% / 50:50 / ▶ Scatter 72%)
+      document.querySelectorAll('.gsplit-preset').forEach(b => {
+        b.addEventListener('click', () => {
+          applySplit(parseFloat(b.dataset.gsplit), true);
+          setTimeout(syncGeoCharts, 60);
+        });
+      });
+
+      // Keep scatter canvas crisp on container resize
+      if (rightPane && typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => {
+          if (state.view === 'geo' && typeof drawScatterPlot === 'function') {
+            if (rafId) cancelAnimationFrame(rafId);
+            rafId = requestAnimationFrame(() => { drawScatterPlot(); rafId = null; });
+          }
+        });
+        ro.observe(rightPane);
+      }
+    })();
 
   </script>
 </body>
