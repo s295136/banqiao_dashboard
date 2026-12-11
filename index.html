@@ -153,6 +153,11 @@
 
     /* Leaflet OSM Dark/Theme integration */
     .leaflet-container { background: var(--background); font-family: inherit; z-index: 1; }
+    .leaflet-paneCircles-pane, .leaflet-paneVillages-pane, .leaflet-paneBubbles-pane { pointer-events: none; }
+    .leaflet-paneCircles-pane svg, .leaflet-paneVillages-pane svg, .leaflet-paneBubbles-pane svg { pointer-events: none; }
+    .leaflet-paneCircles-pane .leaflet-interactive,
+    .leaflet-paneVillages-pane .leaflet-interactive,
+    .leaflet-paneBubbles-pane .leaflet-interactive { pointer-events: visiblePainted !important; cursor: pointer; }
     .leaflet-control-zoom a {
       background-color: var(--card) !important;
       color: var(--foreground) !important;
@@ -1618,6 +1623,7 @@
 
     // ================= VIEW 3: OPENSTREETMAP (LEAFLET) + 15 LIVING CIRCLES + 126 VILLAGES =================
     let osmMap = null;
+    let activeModalVillage = null;
     let osmTileLayer = null;
     let osmCircleLayer = null;
     let osmVillageLayer = null;
@@ -1680,7 +1686,7 @@
         return false;
       }
       if (!osmMap) {
-        osmMap = L.map(el, { center: [25.012, 121.460], zoom: 13, zoomControl: true, preferCanvas: true });
+        osmMap = L.map(el, { center: [25.012, 121.460], zoom: 13, zoomControl: true, preferCanvas: false });
         osmMap.createPane('paneCircles');  osmMap.getPane('paneCircles').style.zIndex = 410;
         osmMap.createPane('paneVillages'); osmMap.getPane('paneVillages').style.zIndex = 420;
         osmMap.createPane('paneBubbles');  osmMap.getPane('paneBubbles').style.zIndex = 430;
@@ -1779,29 +1785,35 @@
         BANQIAO_GEO.villages.forEach(([vName, aName, rings]) => {
           const vdm = demoVillages[vName];
           const isSelectedV = activeModalVillage === vName;
-          let vStroke = osmBaseStyle === 'dark' ? 'rgba(148,163,184,0.45)' : 'rgba(51,65,85,0.45)';
-          let vFill = '#64748b';
-          let vOp = osmShowCircles ? 0.02 : 0.08;
+          const parentSt = areaSummary.get(aName);
+          let vStroke = osmBaseStyle === 'dark' ? 'rgba(148,163,184,0.65)' : 'rgba(30,41,59,0.58)';
+          let vFill = '#38bdf8';
+          let vOp = osmShowCircles ? 0.03 : 0.08;
           if (dMeta && vdm && vdm[dMeta.key] != null) {
             const c = heatColor((vdm[dMeta.key] - dMinV) / (dMaxV - dMinV));
             vFill = c;
-            vStroke = osmShowCircles ? (osmBaseStyle === 'dark' ? 'rgba(203,213,225,0.42)' : 'rgba(51,65,85,0.45)') : c;
-            vOp = osmShowCircles ? 0.24 : 0.45;
+            vStroke = osmShowCircles ? (osmBaseStyle === 'dark' ? 'rgba(226,232,240,0.55)' : 'rgba(30,41,59,0.55)') : c;
+            vOp = osmShowCircles ? 0.26 : 0.46;
           }
           if (isSelectedV) {
             vStroke = '#38bdf8';
-            vOp = Math.max(0.32, vOp + 0.14);
+            vOp = Math.max(0.32, vOp + 0.16);
           }
           const poly = L.polygon(rings, {
             pane: 'paneVillages',
+            interactive: true,
             color: vStroke,
-            weight: isSelectedV ? 2.6 : 0.9,
-            dashArray: (isSelectedV || (dMeta && !osmShowCircles)) ? null : '2,3',
+            weight: isSelectedV ? 2.8 : 1.15,
+            dashArray: (isSelectedV || (dMeta && !osmShowCircles)) ? null : '3,3',
             fillColor: vFill,
             fillOpacity: vOp
           });
+          const parentLine = parentSt
+            ? `<div class="tabular-nums" style="font-size:11px;margin-top:2px;">所屬「${aName}」：<b>${parentSt.n.toLocaleString()}筆</b>｜均價 <b>${fmt(parentSt.uAvg,1)}萬/坪</b>｜均總 <b>${fmt(parentSt.tAvg,0)}萬</b></div>`
+            : `<div style="opacity:0.7;font-size:11px;">所屬生活圈：${aName}</div>`;
           poly.bindTooltip(`
-            <div style="font-weight:700;">板橋區 ${vName} <span style="opacity:0.65;font-weight:400;">(${aName})</span></div>
+            <div style="font-weight:700;">板橋區 ${vName} <span style="opacity:0.65;font-weight:400;">(${vdm ? vdm.code : ''})</span></div>
+            ${parentLine}
             ${buildDemoTooltipBlock(vdm)}
             <div style="color:#38bdf8;font-size:11px;margin-top:4px;font-weight:600;">點擊此里開啟完整統計視窗 →</div>
           `, { className: 'osm-tip', sticky: true });
@@ -2619,7 +2631,6 @@
 
 
     // ================= VILLAGE DETAIL POPUP MODAL (126 里專屬情報視窗) =================
-    let activeModalVillage = null;
 
     function pipRing(lat, lng, ring) {
       let inside = false;
