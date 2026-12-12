@@ -478,7 +478,9 @@
                     <th class="py-1.5 px-1.5 text-right font-medium">筆數</th>
                     <th class="py-1.5 px-1.5 text-right font-medium">平均單價</th>
                     <th class="py-1.5 px-1.5 text-right font-medium">平均總價</th>
-                    <th class="py-1.5 pl-1.5 text-right font-medium">平均房屋坪</th>
+                    <th class="py-1.5 px-1.5 text-right font-medium">平均房屋坪</th>
+                    <th class="py-1.5 px-1.5 text-right font-medium">基地(坪)</th>
+                    <th class="py-1.5 pl-1.5 text-right font-medium">實登去化率</th>
                   </tr>
                 </thead>
                 <tbody id="ovProjTbody" class="divide-y divide-[var(--card-border)]"></tbody>
@@ -558,40 +560,88 @@
             <div class="splitter-bar"></div>
           </div>
 
-          <!-- Right: Multi-Axis Scatter Explorer -->
-          <div id="geoRightPane" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-[260px] lg:min-h-0">
+          <!-- Right: Project Stats Table (Default) + Toggleable Multi-Axis Scatter -->
+          <div id="geoRightPane" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-[320px] lg:min-h-0">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2 shrink-0">
-              <div>
-                <h2 class="text-xs font-bold">多維散佈分析（最多取樣 3,500 筆加速繪製）</h2>
-                <div class="text-xs text-[var(--muted-foreground)]">滑鼠移至圓點檢視該筆建案、樓層、日期與價坪細節</div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <h2 id="geoRightTitle" class="text-xs font-bold">建案統計資料（依目前篩選即時彙整）</h2>
+                  <div class="inline-flex items-center rounded border border-[var(--border)] bg-[var(--background)] overflow-hidden text-[11px]">
+                    <button type="button" data-grmode="table" class="grmode-btn px-2 py-0.5 cursor-pointer transition font-semibold bg-[var(--primary)] text-white">建案統計</button>
+                    <button type="button" data-grmode="scatter" class="grmode-btn px-2 py-0.5 cursor-pointer transition text-[var(--muted-foreground)] hover:text-[var(--foreground)]">散佈圖</button>
+                  </div>
+                </div>
+                <div id="geoRightSub" class="text-xs text-[var(--muted-foreground)] mt-0.5">點欄位表頭排序｜點列交叉篩選並聚焦地圖｜點 ⓘ 查看完整建案基本資料</div>
               </div>
-              <div class="flex items-center gap-1.5 text-xs">
-                <select id="scXAxis" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)]">
-                  <option value="houseArea">X：純房屋坪數</option>
-                  <option value="total">X：含車總價(萬)</option>
-                  <option value="flr">X：交易樓別</option>
-                  <option value="mainRatio">X：主建物佔比(%)</option>
-                  <option value="area_incAvg">15區：平均所得 × 房價</option>
-                  <option value="area_g5y">15區：5年人口成長 × 房價</option>
-                  <option value="area_colPct">15區：大專學歷% × 房價</option>
-                  <option value="area_p65">15區：65歲+高齡% × 房價</option>
-                </select>
-                <select id="scColorBy" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)]">
-                  <option value="bench">色：指標 vs 一般</option>
-                  <option value="room">色：房型</option>
-                  <option value="year">色：年度新舊</option>
-                </select>
+              <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                <!-- Table Controls -->
+                <div id="geoTblControls" class="flex flex-wrap items-center gap-1.5">
+                  <input id="geoTblSearch" type="text" placeholder="篩選建案/起造人/分區..." class="w-36 px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-xs outline-none focus:border-[var(--primary)]" />
+                  <button type="button" id="btnGeoTblCsv" class="px-2 py-1 rounded border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer whitespace-nowrap" title="匯出建案統計資料 CSV">匯出 CSV</button>
+                </div>
+                <!-- Scatter Controls (hidden by default) -->
+                <div id="geoScControls" class="hidden flex-wrap items-center gap-1.5">
+                  <select id="scXAxis" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)]">
+                    <option value="houseArea">X：純房屋坪數</option>
+                    <option value="total">X：含車總價(萬)</option>
+                    <option value="flr">X：交易樓別</option>
+                    <option value="mainRatio">X：主建物佔比(%)</option>
+                    <option value="area_incAvg">15區：平均所得 × 房價</option>
+                    <option value="area_g5y">15區：5年人口成長 × 房價</option>
+                    <option value="area_colPct">15區：大專學歷% × 房價</option>
+                    <option value="area_p65">15區：65歲+高齡% × 房價</option>
+                  </select>
+                  <select id="scColorBy" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)]">
+                    <option value="bench">色：指標 vs 一般</option>
+                    <option value="room">色：房型</option>
+                    <option value="year">色：年度新舊</option>
+                  </select>
+                </div>
+                <!-- Split Ratio Quick Presets -->
                 <div class="hidden lg:inline-flex items-center rounded border border-[var(--border)] bg-[var(--background)] overflow-hidden" title="快速切換左右畫面比例（亦可拖曳中間分隔條）">
-                  <button type="button" data-gsplit="26" class="gsplit-preset px-1.5 py-1 text-[11px] hover:bg-[var(--muted)] cursor-pointer transition whitespace-nowrap" title="往左展開散佈圖（散佈 74%）">◀ 放大</button>
+                  <button type="button" data-gsplit="22" class="gsplit-preset px-1.5 py-1 text-[11px] hover:bg-[var(--muted)] cursor-pointer transition whitespace-nowrap" title="往左展開右表（右表 78%）">◀ 放大</button>
                   <button type="button" data-gsplit="50" class="gsplit-preset px-1.5 py-1 text-[11px] border-x border-[var(--border)] hover:bg-[var(--muted)] cursor-pointer transition whitespace-nowrap" title="還原 50:50">50:50</button>
                   <button type="button" data-gsplit="70" class="gsplit-preset px-1.5 py-1 text-[11px] hover:bg-[var(--muted)] cursor-pointer transition whitespace-nowrap" title="往右放大地圖（地圖 70%）">地圖 ▶</button>
                 </div>
               </div>
             </div>
-            <div class="flex-1 min-h-[300px] lg:min-h-0 relative rounded-lg bg-[var(--background)] border border-[var(--card-border)] overflow-hidden">
-              <canvas id="scatterCanvas" class="w-full h-full block"></canvas>
+
+            <!-- Mode A: Project Statistics Table -->
+            <div id="geoTblWrap" class="flex-1 min-h-[300px] lg:min-h-0 flex flex-col rounded-lg bg-[var(--background)] border border-[var(--card-border)] overflow-hidden">
+              <div class="flex-1 min-h-0 overflow-auto thin-scroll">
+                <table class="w-full text-xs border-collapse">
+                  <thead class="sticky top-0 z-20 bg-[var(--card)] border-b border-[var(--border)] text-[var(--muted-foreground)] select-none">
+                    <tr>
+                      <th class="py-2 px-2 text-right font-semibold w-8 sticky left-0 z-30 bg-[var(--card)]">#</th>
+                      <th data-gsort="name" class="geo-th py-2 px-2 text-left font-semibold cursor-pointer hover:text-[var(--foreground)] whitespace-nowrap sticky left-8 z-30 bg-[var(--card)] border-r border-[var(--card-border)]">建案名稱</th>
+                      <th data-gsort="builder" class="geo-th py-2 px-2 text-left font-semibold cursor-pointer hover:text-[var(--foreground)] whitespace-nowrap">起造人</th>
+                      <th data-gsort="area" class="geo-th py-2 px-2 text-left font-semibold cursor-pointer hover:text-[var(--foreground)] whitespace-nowrap">商圈</th>
+                      <th data-gsort="landArea" class="geo-th py-2 px-2 text-right font-semibold cursor-pointer hover:text-[var(--foreground)] whitespace-nowrap">基地面積</th>
+                      <th data-gsort="zoning" class="geo-th py-2 px-2 text-left font-semibold cursor-pointer hover:text-[var(--foreground)] whitespace-nowrap">使用分區</th>
+                      <th data-gsort="totalUnits" class="geo-th py-2 px-2 text-right font-semibold cursor-pointer hover:text-[var(--foreground)] whitespace-nowrap">規劃</th>
+                      <th data-gsort="n" class="geo-th py-2 px-2 text-right font-semibold cursor-pointer hover:text-[var(--foreground)] whitespace-nowrap">成交</th>
+                      <th data-gsort="uAvg" class="geo-th py-2 px-2 text-right font-semibold cursor-pointer hover:text-[var(--foreground)] whitespace-nowrap text-[var(--primary)]">房均價 ▼</th>
+                      <th data-gsort="parkAvg" class="geo-th py-2 px-2 text-right font-semibold cursor-pointer hover:text-[var(--foreground)] whitespace-nowrap">車位均價</th>
+                      <th data-gsort="salesYi" class="geo-th py-2 px-2 text-right font-semibold cursor-pointer hover:text-[var(--foreground)] whitespace-nowrap">總銷</th>
+                      <th data-gsort="pAvg" class="geo-th py-2 px-2 text-right font-semibold cursor-pointer hover:text-[var(--foreground)] whitespace-nowrap">房坪Avg</th>
+                      <th data-gsort="parkRatio" class="geo-th py-2 px-2 text-right font-semibold cursor-pointer hover:text-[var(--foreground)] whitespace-nowrap" title="平均每戶配車位數（總車位數 ÷ 成交戶數）">房車比</th>
+                      <th data-gsort="minDt" class="geo-th py-2 px-2 text-right font-semibold cursor-pointer hover:text-[var(--foreground)] whitespace-nowrap">&lt;交易期間</th>
+                      <th data-gsort="maxDt" class="geo-th py-2 px-2 text-right font-semibold cursor-pointer hover:text-[var(--foreground)] whitespace-nowrap">交易期間&gt;</th>
+                    </tr>
+                  </thead>
+                  <tbody id="geoProjTbody" class="divide-y divide-[var(--card-border)]"></tbody>
+                </table>
+              </div>
+              <div id="geoTblFooter" class="shrink-0 px-3 py-1.5 border-t border-[var(--card-border)] bg-[var(--card)]/70 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--muted-foreground)] tabular-nums"></div>
             </div>
-            <div id="scatterLegend" class="shrink-0 pt-2 flex flex-wrap gap-3 text-xs text-[var(--muted-foreground)]"></div>
+
+            <!-- Mode B: Multi-Axis Scatter Explorer (hidden by default) -->
+            <div id="geoScWrap" class="hidden flex-1 min-h-[300px] lg:min-h-0 flex-col">
+              <div class="flex-1 min-h-[300px] lg:min-h-0 relative rounded-lg bg-[var(--background)] border border-[var(--card-border)] overflow-hidden">
+                <canvas id="scatterCanvas" class="w-full h-full block"></canvas>
+              </div>
+              <div id="scatterLegend" class="shrink-0 pt-2 flex flex-wrap gap-3 text-xs text-[var(--muted-foreground)]"></div>
+            </div>
           </div>
         </div>
       </section>
@@ -734,6 +784,31 @@
     </main>
   </div>
 
+  <!-- Project Basic Info Detail Modal -->
+  <div id="projectModal" class="fixed inset-0 z-[95] hidden items-center justify-center p-3 sm:p-5 bg-black/70 backdrop-blur-[2px]">
+    <div class="w-full max-w-2xl max-h-[88dvh] bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="shrink-0 px-4 sm:px-5 py-3.5 border-b border-[var(--border)] flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 id="pmTitle" class="text-base sm:text-lg font-bold tracking-tight">建案基本資料</h3>
+            <span id="pmAreaBadge" class="text-xs px-2 py-0.5 rounded-full bg-[var(--primary)]/15 text-[var(--primary)] border border-[var(--primary)]/40 font-medium"></span>
+            <span id="pmBenchBadge" class="hidden text-xs px-2 py-0.5 rounded-full bg-[var(--warning)]/15 text-[var(--warning)] border border-[var(--warning)]/40 font-medium">★ 指標個案</span>
+          </div>
+          <div id="pmSub" class="text-xs text-[var(--muted-foreground)] mt-1"></div>
+        </div>
+        <button id="btnCloseProjectModal" type="button" class="shrink-0 w-8 h-8 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] flex items-center justify-center text-sm cursor-pointer">✕</button>
+      </div>
+      <div id="pmBody" class="flex-1 min-h-0 overflow-y-auto thin-scroll p-4 sm:p-5 space-y-4"></div>
+      <div class="shrink-0 px-4 sm:px-5 py-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2 bg-[var(--background)]/50">
+        <div class="text-[11px] text-[var(--muted-foreground)]">資料來源：Google Sheet《建案基本資料》×《手動更新》即時連動</div>
+        <div class="flex items-center gap-2">
+          <button id="pmBtnTable" type="button" class="text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">查看交易明細</button>
+          <button id="pmBtnFilter" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-[var(--primary)] text-white font-semibold hover:opacity-90 cursor-pointer">交叉篩選此建案</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Village Detail Popup Modal -->
   <div id="villageModal" class="fixed inset-0 z-[90] hidden items-center justify-center p-3 sm:p-5 bg-black/65 backdrop-blur-[2px]">
     <div id="villageModalCard" class="w-full max-w-2xl max-h-[88dvh] bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-2xl flex flex-col overflow-hidden">
@@ -772,6 +847,9 @@
     let FLOOR_CATS = [];
     let ROOMS = [];
     let EVENTS = [];
+    const EMBEDDED_PROJECT_INFO = {"九欣觀宸": {"street": "板橋區文化路二段", "builder": "九泰欣業股份有限公司", "totalUnits": 91.0, "zoning": "第二種住宅區", "usage": "集合住宅H2，店鋪G3", "structure": "鋼筋混凝土構造", "reportDate": "1140104", "salePeriod": "1140201~1150131", "landParcel": "環翠段4-1地號,環翠段5地號,環翠段6地號,環翠段7地號,環翠段8地號,環翠段8-1地號,環翠段8-2地號", "permitDate": "1131029", "permitNo": "113板建字第000356號", "landArea": 528.81, "reportYear": 114.0}, "三松 Jade Park": {"street": "板橋區永翠路藝文一街交叉", "builder": "三松開發建設股份有限公司", "totalUnits": 144.0, "zoning": "商業區", "usage": "B2店鋪、F1診所、產後護理機構、H2集合住宅", "structure": "鋼筋混凝土構造", "reportDate": "1100813", "salePeriod": "1100401~1110630", "landParcel": "永翠段50地號,永翠段50-1地號,永翠段51地號,永翠段51-1地號", "permitDate": "1100224", "permitNo": "110板建字第00105號", "landArea": 1036.54, "reportYear": 110.0}, "三輝白昀": {"street": "板橋區新府路", "builder": "安信建築經理股份有限公司", "totalUnits": 176.0, "zoning": "第一種特定專用區", "usage": "G3店鋪 H2集合住宅", "structure": "鋼骨鋼筋混凝土", "reportDate": "1130430", "salePeriod": "無", "landParcel": "中山段1779地號", "permitDate": "1081113", "permitNo": "108板建字第00492號", "landArea": 606.81, "reportYear": 113.0}, "上上寀": {"street": "板橋區華江三路及華江二路口", "builder": "村誠建設有限公司", "totalUnits": 256.0, "zoning": "商業區", "usage": "店鋪，一般事務所", "structure": "鋼筋混凝土造", "reportDate": "1130508", "salePeriod": "無", "landParcel": "江翠段2地號,江翠段3地號,江翠段4地號,江翠段5地號,江翠段5-1地號", "permitDate": "1080701", "permitNo": "108板建字地00264號", "landArea": 850.11, "reportYear": 113.0}, "久泰宸品": {"street": "板橋區新北市板橋區文化路二段、仁化街口", "builder": "久泰建設股份有限公司", "totalUnits": 264.0, "zoning": "第二種住宅區", "usage": "集合住宅(H2)", "structure": "鋼筋混凝土造", "reportDate": "1120926", "salePeriod": "1121016~1131015", "landParcel": "環翠段12地號", "permitDate": "1110927", "permitNo": "111板建字第00398-01號", "landArea": 1524.1, "reportYear": 112.0}, "大業": {"street": "板橋區華江一路", "builder": "禾琚股份有限公司", "totalUnits": 205.0, "zoning": "商業區", "usage": "G3:店鋪 . G2:辦公室 . H2:集合住宅", "structure": "鋼筋混凝土造", "reportDate": "1130729", "salePeriod": "無", "landParcel": "江翠段184-2地號,江翠段187地號", "permitDate": "1130522", "permitNo": "113板建字第00168號", "landArea": 703.54, "reportYear": 113.0}, "川琦": {"street": "板橋區華江三路", "builder": "益琦建設股份有限公司", "totalUnits": 117.0, "zoning": "第二種住宅區", "usage": "G3店鋪.H2集合住宅", "structure": "鋼筋混凝土造", "reportDate": "1110308", "salePeriod": "無", "landParcel": "板翠段19地號,板翠段20地號,板翠段21地號,板翠段22地號,板翠段45地號,板翠段46地號", "permitDate": "1101230", "permitNo": "110板建字第00647號", "landArea": 674.0, "reportYear": 111.0}, "心晴好": {"street": "板橋區縣民大道一段", "builder": "右成建設開發有限公司(負責人:蔡耀郎)", "totalUnits": 64.0, "zoning": "商業區", "usage": "集合住宅", "structure": "鋼筋混凝土造", "reportDate": "1120112", "salePeriod": "1120601~1160630", "landParcel": "新興段130地號,新興段130-1地號,新興段135地號,新興段135-1地號,新興段136地號,新興段136-1地號,新興段147地號,新興段147-3地號,新興段147-14地號,新興段3-14地號,新興段131地號,新興段131-1地號,新興段132地號,新興段132-1地號,新興段133地號,新興段133-1地號,新興段134地號,新興段134-1地號", "permitDate": "1111128", "permitNo": "111板建字第00484號", "landArea": 174.85, "reportYear": 112.0}, "文化金鎂": {"street": "板橋區漢生西路28號旁", "builder": "皇勝建設股份有限公司(負責人:廖妙靜)", "totalUnits": 93.0, "zoning": "住宅區", "usage": "G2一般事務所，G3店鋪，H2集合住宅", "structure": "鋼筋混凝土造", "reportDate": "1100903", "salePeriod": "無", "landParcel": "公館段698-8地號,公館段765-4地號,公館段766地號,公館段767地號,公館段2047-1地號,公館段2057地號,公館段2058地號,公館段2059地號", "permitDate": "1100507", "permitNo": "110板建字第00223號", "landArea": 438.02, "reportYear": 110.0}, "文化翡格": {"street": "板橋區文化路二段182巷3弄29號", "builder": "寶嘉建設開發股份有限公司負責人:林世國等1人", "totalUnits": 13.0, "zoning": "商業區", "usage": "集合住宅、店鋪", "structure": "鋼筋混凝土造", "reportDate": "1130925", "salePeriod": "無", "landParcel": "江子翠段第二崁小段200-47地號", "permitDate": "1100401", "permitNo": "110板建字第00162號", "landArea": 30.85, "reportYear": 113.0}, "日安 TOKYO": {"street": "板橋區板城路與藝文二街交叉口", "builder": "茂德建設股份有限公司負責人:林則奘", "totalUnits": 328.0, "zoning": "商業區", "usage": "G2一般事務所、G3店鋪、H2集合住宅", "structure": "鋼筋混凝土構造", "reportDate": "1120907", "salePeriod": "無", "landParcel": "永翠段28地號", "permitDate": "1120802", "permitNo": "112板建字第00264號", "landArea": 830.31, "reportYear": 112.0}, "日安PARK": {"street": "板橋區藝文街", "builder": "統一工商綜合區開發股份有限公司", "totalUnits": 452.0, "zoning": "第二種住宅區", "usage": "H2集合住宅、G3店鋪、H1小型社區式身心障礙者日間服務", "structure": "鋼筋混凝土構造", "reportDate": "1140417", "salePeriod": "無", "landParcel": "永翠段76地號,永翠段77地號,永翠段78地號,永翠段79地號,永翠段80地號,永翠段81地號,永翠段82地號,永翠段83地號", "permitDate": "1141121", "permitNo": "114板建字第00085-01號", "landArea": 1752.93, "reportYear": 114.0}, "日健芯": {"street": "板橋區懷仁街", "builder": "日健建設股份有限公司", "totalUnits": 85.0, "zoning": "住宅區", "usage": "H2集合住宅，G3店舖", "structure": "鋼筋混凝土造", "reportDate": "1111209", "salePeriod": "無", "landParcel": "光仁段796-26地號,光仁段796-27地號,光仁段848地號,光仁段847地號,光仁段850地號,光仁段851地號,光仁段840地號,光仁段841地號,光仁段842地號,光仁段843地號,光仁段844地號,光仁段845地號,光仁段846地號,光仁段847地號", "permitDate": "1100617", "permitNo": "110板建字第00289號", "landArea": 312.0, "reportYear": 111.0}, "日健滙": {"street": "板橋區江翠段99-4地號(華江六路)", "builder": "日健建設股份有限公司、代表人：連威霽", "totalUnits": 56.0, "zoning": "住宅區(二)", "usage": "G3-店舖、 H2集合住宅", "structure": "鋼筋混凝土造", "reportDate": "1101021", "salePeriod": "無", "landParcel": "江翠段99-4地號", "permitDate": "1100914", "permitNo": "110板建字第00441號", "landArea": 308.0, "reportYear": 110.0}, "永康芬揚": {"street": "板橋區文化段243地號", "builder": "安信建築經理股份有限公司 負責人:周俊吉", "totalUnits": 49.0, "zoning": "住宅區", "usage": "集合住宅、店鋪", "structure": "鋼筋混凝土造", "reportDate": "1120512", "salePeriod": "無", "landParcel": "文化段243地號", "permitDate": "1100518", "permitNo": "109板建字第00482-01號", "landArea": 162.0, "reportYear": 112.0}, "永康真": {"street": "板橋區大華街72號旁", "builder": "永康建設股份有限公司", "totalUnits": 66.0, "zoning": "商業區", "usage": "集合住宅", "structure": "鋼筋混凝土造", "reportDate": "1131113", "salePeriod": "無", "landParcel": "忠孝段958-9地號,忠孝段966地號,忠孝段982地號,忠孝段983地號,忠孝段984地號,忠孝段973地號,忠孝段974地號,忠孝段975地號,忠孝段976地號,忠孝段977地號,忠孝段979地號,忠孝段980地號,忠孝段981地號", "permitDate": "1120518", "permitNo": "112板建字第00162號", "landArea": 200.25, "reportYear": 113.0}, "立信-御景": {"street": "板橋區環河西路四段", "builder": "立信偉業股份有限公司", "totalUnits": 93.0, "zoning": "第二種住宅區", "usage": "集合住宅H2，店鋪G3", "structure": "鋼筋混凝土造", "reportDate": "1110502", "salePeriod": "無", "landParcel": "新都段59地號,新都段59-1地號,新都段60地號,新都段60-1地號,新都段61地號,新都段66地號,新都段67地號", "permitDate": "1110414", "permitNo": "111板建字第00146號", "landArea": 513.32, "reportYear": 111.0}, "立信天朗": {"street": "板橋區中正路", "builder": "立信建設股份有限公司", "totalUnits": 197.0, "zoning": "第二種住宅區", "usage": "H2集合住宅、G3店鋪", "structure": "鋼筋混凝土構造", "reportDate": "1110707", "salePeriod": "無", "landParcel": "新都段100地號,新都段108地號,新都段109地號,新都段109-1地號,新都段110地號,新都段110-1地號,新都段111地號,新都段111-1地號,新都段112地號", "permitDate": "1110503", "permitNo": "111板建字第00168號", "landArea": 876.86, "reportYear": 111.0}, "立信首馥": {"street": "板橋區華江六路", "builder": "立信資產管理股份有限公司", "totalUnits": 79.0, "zoning": "第二種住宅區", "usage": "G3:店鋪，H2:集合住宅", "structure": "鋼筋混凝土構造", "reportDate": "1130709", "salePeriod": "無", "landParcel": "江翠段76地號,江翠段76-2地號,江翠段76-3地號,江翠段76-4地號,江翠段76-5地號,江翠段76-6地號", "permitDate": "1130124", "permitNo": "113板建字第00033號", "landArea": 600.77, "reportYear": 113.0}, "立信晴朗": {"street": "板橋區中正路", "builder": "立信建設股份有限公司", "totalUnits": 162.0, "zoning": "第二種住宅區", "usage": "G3店鋪、H2集合住宅", "structure": "鋼筋混凝土構造", "reportDate": "1130521", "salePeriod": "無", "landParcel": "新都段90地號,新都段90-1地號,新都段91地號,新都段91-1地號,新都段92地號,新都段93地號", "permitDate": "1130318", "permitNo": "113板建字第00085號", "landArea": 623.41, "reportYear": 113.0}, "立信雙星": {"street": "板橋區華江一路", "builder": "立信建設股份有限公司", "totalUnits": 303.0, "zoning": "商業區", "usage": "店鋪(G3)一般事務所(G2)集合住宅(H2)", "structure": "鋼筋混凝土造", "reportDate": "1130321", "salePeriod": "無", "landParcel": "江翠段182地號,江翠段183地號,江翠段184-1地號,江翠段185地號", "permitDate": "1120718", "permitNo": "112板建字第00243號", "landArea": 886.98, "reportYear": 113.0}, "沅陞幸福PLUS": {"street": "板橋區華江三路211號旁", "builder": "沅陞建設股份有限公司", "totalUnits": 77.0, "zoning": "商業區", "usage": "一般事務所、集合住宅", "structure": "鋼筋混凝土造", "reportDate": "1111107", "salePeriod": "無", "landParcel": "江翠段8地號", "permitDate": "1111025", "permitNo": "111板建字第00442號", "landArea": 614.0, "reportYear": 111.0}, "玖原璽苑": {"street": "板橋區大華街39號", "builder": "玖恩建設股份有限公司", "totalUnits": 120.0, "zoning": "商業區", "usage": "G3店舖、H2集合住宅", "structure": "鋼筋混凝土構造", "reportDate": "1150629", "salePeriod": "無", "landParcel": "忠孝段897地號", "permitDate": "1101228", "permitNo": "110板建字第00644號", "landArea": 299.0, "reportYear": 115.0}, "京東賞": {"street": "板橋區中山路二段", "builder": "駿華開發建設股份有限公司", "totalUnits": 75.0, "zoning": "住宅區", "usage": "住家用", "structure": "鋼筋混凝土造", "reportDate": "1131021", "salePeriod": "無", "landParcel": "港子嘴段197-6地號,港子嘴段197-7地號,港子嘴段197-8地號,港子嘴段197-9地號", "permitDate": "1120316", "permitNo": "112板建字第00069號", "landArea": 232.32, "reportYear": 113.0}, "佳元植": {"street": "板橋區莊敬路248號旁", "builder": "蔡錫全", "totalUnits": 110.0, "zoning": "住宅區", "usage": "(H2)集合住宅(G3)店鋪(G2)辦公室", "structure": "鋼筋混凝土構造", "reportDate": "1111121", "salePeriod": "無", "landParcel": "文化段404地號,文化段405地號,文化段546-10地號,文化段546-11地號,文化段546-12地號,文化段546-13地號,文化段406地號,文化段516地號,文化段517地號,文化段518地號,文化段519地號,文化段520地號,文化段521地號,文化段522地號", "permitDate": "1111107", "permitNo": "111板建字第00460號", "landArea": 415.93, "reportYear": 111.0}, "協和新中興": {"street": "板橋區金門街287巷", "builder": "協和建設股份有限公司(負責人:范秋芬)", "totalUnits": 304.0, "zoning": "第一種住宅區", "usage": "G3:店鋪 H2:集合住宅", "structure": "鋼筋混凝土構造", "reportDate": "1140807", "salePeriod": "無", "landParcel": "中興段178地號,中興段179地號,中興段183地號,中興段188地號,中興段188-1地號,中興段188-2地號,中興段188-3地號,中興段189地號,中興段189-1地號,中興段189-2地號,中興段189-3地號,中興段189-4地號,中興段180-1地號,中興段190地號,中興段190-1地號,中興段190-2地號,中興段190-3地號,中興段190-4地號,中興段191地號,中興段192地號,中興段192-1地號,中興段192-2地號,中興段192-3地號,中興段181地號,中興段192-4地號,中興段194地號,中興段194-1地號,中興段212-3地號,中興段212-7地號,成功段27-1地號,成功段27-2地號,中興段181-1地號,中興段181-2地號,中興段182地號,中興段182-1地號,中興段182-2地號,中興段182-3地號", "permitDate": "1110105", "permitNo": "111板建字第00007號", "landArea": 1431.13, "reportYear": 114.0}, "和岩誼居": {"street": "板橋區存德街", "builder": "僑馥建築經理股份有限公司", "totalUnits": 13.0, "zoning": "第一種住宅區", "usage": "集合住宅", "structure": "鋼筋混凝土構造", "reportDate": "1121113", "salePeriod": "1130101~1141231", "landParcel": "民生段75地號,民生段76地號,民生段76-1地號", "permitDate": "1100324", "permitNo": "110板建字第00149號", "landArea": 72.03, "reportYear": 112.0}, "尚新板": {"street": "板橋區南雅南路一段31號", "builder": "東亞建築經理股份有限公司", "totalUnits": 38.0, "zoning": "商業區", "usage": "集合住宅、店鋪", "structure": "鋼筋混凝土造", "reportDate": "1120414", "salePeriod": "1130601~自完售止,自113/6/1至完銷", "landParcel": "新興段108地號,新興段109地號,新興段110地號,新興段111地號,新興段113地號,新興段113-1地號,新興段114地號,新興段114-1地號", "permitDate": "1111115", "permitNo": "111板建字第00473號", "landArea": 127.95, "reportYear": 112.0}, "府中興": {"street": "板橋區府中路", "builder": "上閤興建設投資股份有限公司", "totalUnits": 113.0, "zoning": "商業區", "usage": "G3:店鋪、H2:集合住宅", "structure": "鋼筋混凝土", "reportDate": "1150604", "salePeriod": "1150715~1160714", "landParcel": "府中段1430地號,府中段1433地號,府中段1436地號,府中段1441地號", "permitDate": "1150520", "permitNo": "115板建字第110號", "landArea": 251.98, "reportYear": 115.0}, "昇陽匯翠-松翠": {"street": "板橋區大同街", "builder": "昇陽建設企業股份有限公司", "totalUnits": 183.0, "zoning": "住宅區", "usage": "住家用", "structure": "鋼筋混凝土構造", "reportDate": "1150327", "salePeriod": "無", "landParcel": "江子翠段第一崁小段22-6地號,江子翠段第一崁小段23-4地號,江子翠段第一崁小段23-6地號,江子翠段第一崁小段23-17地號,江子翠段第一崁小段23-20地號,江子翠段第一崁小段23-23地號,江子翠段第一崁小段23-24地號,江子翠段第一崁小段28地號,江子翠段第一崁小段29-6地號", "permitDate": "1150327", "permitNo": "115板建字第00060號", "landArea": 815.0, "reportYear": 115.0}, "昇陽匯翠-柏翠": {"street": "板橋區大同街", "builder": "昇陽建設企業股份有限公司", "totalUnits": 55.0, "zoning": "住宅區", "usage": "住家用", "structure": "鋼筋混凝土造", "reportDate": "1150312", "salePeriod": "無", "landParcel": "江子翠段第一崁小段21地號", "permitDate": "1141211", "permitNo": "114板建字第00330號", "landArea": 219.01, "reportYear": 115.0}, "東瑩日光": {"street": "板橋區重慶段673地號等15筆", "builder": "東瑩建設股份有限公司 負責人：張天恩", "totalUnits": 143.0, "zoning": "住宅區", "usage": "集合住宅、店鋪", "structure": "鋼筋混凝土造", "reportDate": "1110719", "salePeriod": "無", "landParcel": "重慶段673地號", "permitDate": "1110708", "permitNo": "111板建字第00274號", "landArea": 753.0, "reportYear": 111.0}, "松柏大院": {"street": "板橋區松柏街42號旁", "builder": "宥泰建設股份有限公司", "totalUnits": 158.0, "zoning": "住宅區", "usage": "H2集合住宅、G3店鋪", "structure": "鋼骨鋼筋混凝土造", "reportDate": "1140328", "salePeriod": "無", "landParcel": "江子翠段第二崁小段143-8地號,江子翠段第二崁小段143-11地號,江子翠段第二崁小段143-14地號,江子翠段第二崁小段144-16地號,江子翠段第二崁小段152-2地號,江子翠段第二崁小段153-14地號,江子翠段第三崁小段235-7地號,江子翠段第三崁小段236-2地號,江子翠段第三崁小段238-3地號,江子翠段第二崁小段143-12地號,江子翠段第二崁小段143-13地號,江子翠段第二崁小段143-15地號,江子翠段第二崁小段143-16地號,江子翠段第二崁小段141-17地號,江子翠段第二崁小段143-2地號,江子翠段第二崁小段143-9地號,江子翠段第二崁小段143-10地號", "permitDate": "1140106", "permitNo": "114板建字第00003號", "landArea": 632.47, "reportYear": 114.0}, "板心恆鑽": {"street": "板橋區中山路一段265巷", "builder": "富足家股份有限公司 負責人:莫菁菁，開富發建設有限公司 負責人:李淑慧", "totalUnits": 13.0, "zoning": "住宅區", "usage": "H2集合住宅", "structure": "鋼筋混凝土造", "reportDate": "1150702", "salePeriod": "1150515~1160514", "landParcel": "光仁段2931地號,光仁段2932地號", "permitDate": "1131129", "permitNo": "113板建字第00388號", "landArea": 50.0, "reportYear": 115.0}, "板橋璞園的家": {"street": "板橋區田單北街", "builder": "璞石建設股份有限公司", "totalUnits": 46.0, "zoning": "第二種住宅區", "usage": "集合住宅", "structure": "鋼筋混凝土構造", "reportDate": "1111216", "salePeriod": "無", "landParcel": "環翠段106地號", "permitDate": "1090121", "permitNo": "109板建字第00045號", "landArea": 397.6, "reportYear": 111.0}, "芯哲園": {"street": "板橋區重慶路346巷與和平路口", "builder": "良將建設有限公司", "totalUnits": 179.0, "zoning": "住宅區", "usage": "H2：集合住宅，G3：一般零售業", "structure": "鋼筋混凝土造", "reportDate": "1131205", "salePeriod": "無", "landParcel": "和平段3地號,和平段5地號,和平段347-10地號,和平段347-11地號,和平段347-12地號,和平段347-13地號,和平段347-14地號,和平段347-15地號,和平段347-16地號,和平段347-20地號,和平段6地號,和平段6-1地號,和平段10地號,和平段12地號,和平段347-3地號,和平段347-6地號,和平段347-8地號,和平段347-9地號", "permitDate": "1120922", "permitNo": "112板建字第00331號", "landArea": 696.05, "reportYear": 113.0}, "花現": {"street": "板橋區新北市板橋區信義路54巷17弄", "builder": "和岩開發建設股份有限公司/信泰誠建設股份有限公司", "totalUnits": 6.0, "zoning": "住宅區", "usage": "1樓店鋪，2~6樓集合住宅", "structure": "鋼筋混凝土造", "reportDate": "1110720", "salePeriod": "1111001~1120931", "landParcel": "信義段393地號", "permitDate": "1090609", "permitNo": "109板建字第00245號", "landArea": 32.0, "reportYear": 111.0}, "城德華福": {"street": "板橋區華福街與居安巷交叉口", "builder": "城德建設股份有限公司負責人:李崇德", "totalUnits": 101.0, "zoning": "住宅區", "usage": "集合住宅、店鋪", "structure": "鋼筋混凝土構造", "reportDate": "1130517", "salePeriod": "1130801~1150301", "landParcel": "亞東段1-19地號,亞東段1-23地號,亞東段96地號,亞東段97地號,亞東段98-1地號,亞東段99-13地號,亞東段99-16地號,亞東段1-24地號,亞東段1-25地號,亞東段79地號,亞東段79-2地號,亞東段80-1地號,亞東段93地號,亞東段94地號,亞東段95地號", "permitDate": "1111104", "permitNo": "111板建字第00468號", "landArea": 438.77, "reportYear": 113.0}, "帝景7號": {"street": "板橋區華江三路", "builder": "愛山林建設開發股份有限公司", "totalUnits": 42.0, "zoning": "第二種住宅區", "usage": "H2集合住宅", "structure": "鋼筋混凝土構造", "reportDate": "1140326", "salePeriod": "無", "landParcel": "板翠段10地號", "permitDate": "1140320", "permitNo": "114板建字第00074號", "landArea": 186.01, "reportYear": 114.0}, "帝景六號": {"street": "板橋區華江三路", "builder": "愛山林建設開發股份有限公司、立信偉業股份有限公司", "totalUnits": 213.0, "zoning": "第二種住宅區", "usage": "集合住宅、店鋪", "structure": "鋼筋混凝土構造", "reportDate": "1111202", "salePeriod": "1111201~1121201", "landParcel": "板翠段74地號,板翠段75地號,板翠段76地號,板翠段77地號,板翠段89地號,板翠段90地號,板翠段91地號,板翠段92-1地號", "permitDate": "1111003", "permitNo": "111板建字第408號", "landArea": 1005.0, "reportYear": 111.0}, "科達琢真文化": {"street": "板橋區新北市板橋區民治街49號旁", "builder": "科達建業建設股份有限公司", "totalUnits": 96.0, "zoning": "住宅區", "usage": "住家用", "structure": "鋼筋混凝土造", "reportDate": "1121011", "salePeriod": "無", "landParcel": "江子翠段第三崁小段163地號,江子翠段第三崁小段163-3地號,江子翠段第三崁小段163-4地號,江子翠段第三崁小段163-5地號,江子翠段大埔尾小段104-1地號,江子翠段大埔尾小段104-2地號", "permitDate": "1120418", "permitNo": "112板建字第00127號", "landArea": 267.41, "reportYear": 112.0}, "耑芃": {"street": "板橋區南雅南路二段", "builder": "大陸建設股份有限公司，負責人:欣陸投資控股股份有限公司", "totalUnits": 158.0, "zoning": "住宅區", "usage": "(H-2)集合住宅、社會住宅", "structure": "鋼筋混凝土造", "reportDate": "1130315", "salePeriod": "無", "landParcel": "新雅段1175地號,新雅段1154-1地號,新雅段1154-5地號", "permitDate": "1130313", "permitNo": "113板建字第00088號", "landArea": 657.63, "reportYear": 113.0}, "家泰豐澤": {"street": "板橋區忠孝路80巷", "builder": "家泰建設開發股份有限公司(負責人:王維聖)", "totalUnits": 85.0, "zoning": "住宅區", "usage": "集合住宅、店鋪、辦公室、住宅", "structure": "鋼筋混凝土構造", "reportDate": "1111207", "salePeriod": "無", "landParcel": "仁愛段5地號,仁愛段7地號,仁愛段8地號,仁愛段9地號,仁愛段10地號,仁愛段12地號,重慶段833地號,重慶段834地號", "permitDate": "1111116", "permitNo": "111板建字第00477號", "landArea": 393.55, "reportYear": 111.0}, "海山皇郡": {"street": "板橋區漢生東路279巷", "builder": "皇郡建設股份有限公司", "totalUnits": 51.0, "zoning": "住宅區", "usage": "日用品零售業、集合住宅", "structure": "鋼筋混凝土構造", "reportDate": "1121201", "salePeriod": "無", "landParcel": "海山段1721地號,海山段1741地號,海山段1742地號,海山段1743地號,海山段1744地號", "permitDate": "1120609", "permitNo": "112板建字第00191號", "landArea": 186.03, "reportYear": 112.0}, "悠森學": {"street": "板橋區中正路325巷", "builder": "淞暘建設股份有限公司", "totalUnits": 70.0, "zoning": "住宅區", "usage": "住家用", "structure": "鋼筋混凝土構造", "reportDate": "1140603", "salePeriod": "1140601~1150215", "landParcel": "國光段525地號,國光段526地號,國光段531-5地號,國光段538地號,國光段539地號,國光段542地號,國光段543地號,國光段544地號,國光段554地號,國光段614-1地號,國光段615-1地號,國光段615-2地號,國光段527地號,國光段615-3地號,國光段528地號,國光段529地號,國光段530地號,國光段530-1地號,國光段531地號,國光段531-1地號,國光段531-4地號", "permitDate": "1140509", "permitNo": "114板建字第00116號", "landArea": 287.04, "reportYear": 114.0}, "祥泓大觀": {"street": "板橋區新北市板橋區大觀路三段62巷", "builder": "祥泓建設股份有限公司", "totalUnits": 181.0, "zoning": "住宅區", "usage": "H2:集合住宅", "structure": "鋼筋混凝土造", "reportDate": "1150223", "salePeriod": "無", "landParcel": "大同段278-1地號,大同段280-3地號,大同段345-1地號,大同段347-1地號,大同段348-2地號,大同段349地號,大同段349-1地號,大同段350-1地號,大同段351-1地號,大同段352地號,大同段353地號,大同段354地號,大同段337-2地號,大同段355地號,大同段356地號,大同段338地號,大同段339地號,大同段340地號,大同段341地號,大同段342地號,大同段343-1地號,大同段344-1地號", "permitDate": "1130430", "permitNo": "113板建字第00153號", "landArea": 904.03, "reportYear": 115.0}, "勝輝一邸": {"street": "板橋區中山路一段與新站路路口", "builder": "勝輝地產開發股份有限公司", "totalUnits": 36.0, "zoning": "第一種特定專用區", "usage": "G3一般商業設施(一般零售業)，H2集合住宅", "structure": "鋼骨鋼筋混凝土構造", "reportDate": "1120502", "salePeriod": "無", "landParcel": "中山段598-46地號,中山段642地號,中山段665-1地號,中山段634-3地號,中山段643地號,中山段645-1地號,中山段650地號,中山段654地號,中山段656地號,中山段658地號,中山段660-1地號,中山段662地號,中山段645地號,中山段664-1地號,中山段666地號,中山段641地號,中山段644地號,中山段649地號,中山段652地號,中山段655地號,中山段656-1地號,中山段659地號,中山段661地號,中山段649-1地號,中山段663地號,中山段665地號,中山段667地號,中山段653地號,中山段655-1地號,中山段657地號,中山段660地號,中山段661-1地號,中山段664地號", "permitDate": "1120329", "permitNo": "112板建字第00093號", "landArea": 493.0, "reportYear": 112.0}, "晶合豐川": {"street": "板橋區長安街168巷10弄", "builder": "晶合建設股份有限公司負責人:簡榮耀", "totalUnits": 61.0, "zoning": "住宅區", "usage": "H2集合住宅", "structure": "鋼筋混凝土造", "reportDate": "1120605", "salePeriod": "無", "landParcel": "海山段1269地號,海山段1269-1地號,海山段1274地號,海山段1274-1地號,海山段1275地號,海山段1278-2地號,海山段1278-6地號,海山段1278-7地號,海山段1278-8地號,海山段1278-9地號,海山段1278-10地號,海山段1844-32地號,海山段1270地號,海山段1844-33地號,海山段1844-34地號,海山段1844-35地號,海山段1844-73地號,海山段1270-1地號,海山段1270-2地號,海山段1271地號,海山段1272地號,海山段1272-1地號,海山段1273地號,海山段1273-1地號", "permitDate": "1120526", "permitNo": "112板建字第00180號", "landArea": 228.0, "reportYear": 112.0}, "統創曜": {"street": "板橋區環河西路四段", "builder": "統能開發建設股份有限公司負責人:施俊偉", "totalUnits": 254.0, "zoning": "第二種住宅區", "usage": "H2:集合住宅", "structure": "鋼骨鋼筋混凝土造", "reportDate": "1101207", "salePeriod": "無", "landParcel": "新都段48-1地號,新都段48-2地號,新都段49地號,新都段50地號", "permitDate": "1101126", "permitNo": "110板建字第00583號", "landArea": 1819.9, "reportYear": 110.0}, "新板東京": {"street": "板橋區民生路二段183號旁", "builder": "吉慶建設股份有限公司(法定代表人：李曙帆)", "totalUnits": 177.0, "zoning": "住宅區", "usage": "集合住宅", "structure": "鋼筋混凝土構造", "reportDate": "1140327", "salePeriod": "1140601~1170531", "landParcel": "文化段1777地號,文化段1777-1地號,文化段1682地號,文化段1683地號,文化段1684地號,文化段1685地號,文化段1686地號,文化段1754地號,文化段1756地號,文化段1757地號,文化段1758地號,文化段1759地號,文化段1778-5地號,文化段1760地號,文化段1761地號,文化段1762地號,文化段1763地號,文化段1775地號,文化段1776地號,文化段1678地號,文化段1755地號,文化段1776-1地號,文化段1777-6地號,文化段1673地號,文化段1777-5地號,文化段1778-15地號,文化段1777-8地號,文化段1777-7地號,文化段1778-16地號,文化段1674地號,文化段1675地號,文化段1677地號,文化段1679地號,文化段1680地號,文化段1681地號", "permitDate": "1091103", "permitNo": "109板建字第00468號", "landArea": 815.54, "reportYear": 114.0}, "新板樂睦": {"street": "板橋區成都街9號旁", "builder": "臺億建築經理股份有限公司", "totalUnits": 77.0, "zoning": "商業區", "usage": "G2供商談、接洽、處理一般事務之場所。H2集合住宅", "structure": "鋼筋混凝土造", "reportDate": "1120328", "salePeriod": "無", "landParcel": "介壽段543地號", "permitDate": "1061130", "permitNo": "106板建字第00422號", "landArea": 179.77, "reportYear": 112.0}, "新板寶蒔": {"street": "板橋區中正路139號", "builder": "永泰鴻建設股份有限公司負責人：洪偉庭", "totalUnits": 47.0, "zoning": "住宅區", "usage": "G3-店鋪、H2-集合住宅", "structure": "鋼筋混凝土構造", "reportDate": "1111005", "salePeriod": "無", "landParcel": "光華段255地號,光華段256地號", "permitDate": "1110928", "permitNo": "111板建字第00399號", "landArea": 173.93, "reportYear": 111.0}, "新潤世界城": {"street": "板橋區南雅東路", "builder": "新潤建設股份有限公司 負責人：劉毅剛", "totalUnits": 487.0, "zoning": "商業區", "usage": "G3店鋪、G2一般事務所、H2集合住宅、F3公益設施(幼兒園)", "structure": "鋼筋混凝土造", "reportDate": "1131021", "salePeriod": "1131021~", "landParcel": "新興段1027地號,新興段1036地號,新興段1040地號,新興段1027-2地號,新興段1037-8地號,新興段1037-9地號,新興段1037-10地號,新興段1040-1地號,新興段1037地號,新興段1037-1地號,新興段1037-2地號,新興段1037-3地號,新興段1037-4地號,新興段1037-5地號,新興段1037-6地號,新興段1037-7地號", "permitDate": "1131017", "permitNo": "113板建字第00342號", "landArea": 1295.6, "reportYear": 113.0}, "新潤RIVER ONE": {"street": "板橋區環河西路四段及華江九路附近", "builder": "新潤興業股份有限公司負責人：郭長庚", "totalUnits": 259.0, "zoning": "商業區", "usage": "G3店舖、G2一般事務所、H-2集合住宅", "structure": "鋼筋混凝土造", "reportDate": "1120427", "salePeriod": "無", "landParcel": "江翠段160地號,江翠段161地號,江翠段162地號,江翠段163地號,江翠段165地號", "permitDate": "1120331", "permitNo": "112板建字第00102號", "landArea": 839.37, "reportYear": 112.0}, "新濠一滙": {"street": "板橋區環河西路四段699巷", "builder": "新濠建設事業股份有限公司", "totalUnits": 512.0, "zoning": "商業區", "usage": "住商用", "structure": "鋼骨鋼筋混凝土造", "reportDate": "1120406", "salePeriod": "無", "landParcel": "環翠段52-2地號,環翠段52-6地號,環翠段52-8地號,環翠段52-10地號,環翠段69-1地號,環翠段57地號,環翠段70地號,環翠段53地號,環翠段65地號,環翠段67地號,環翠段52-9地號,環翠段54地號,環翠段66地號,環翠段69地號,環翠段72地號,環翠段52-7地號,環翠段68地號,環翠段56地號,環翠段71地號,環翠段58地號,環翠段55地號,環翠段64地號", "permitDate": "1120321", "permitNo": "112板建字第00077號", "landArea": 1717.59, "reportYear": 112.0}, "新濠一閱": {"street": "板橋區環河西路四段與文新路交叉口", "builder": "新濠建設事業股份有限公司負責人：江春美", "totalUnits": 50.0, "zoning": "第二種住宅區", "usage": "H2集合住宅", "structure": "鋼筋混凝土造", "reportDate": "1110905", "salePeriod": "無", "landParcel": "環翠段30地號,環翠段31地號", "permitDate": "1110607", "permitNo": "111板建字第00228號", "landArea": 210.93, "reportYear": 111.0}, "誠果禾樂": {"street": "板橋區國慶路124號旁", "builder": "誠果建設股份有限公司", "totalUnits": 164.0, "zoning": "住宅區", "usage": "集合住宅(H2)", "structure": "鋼筋混凝土造", "reportDate": "1110504", "salePeriod": "無", "landParcel": "和平段327地號", "permitDate": "1070504", "permitNo": "107板建字00193號", "landArea": 615.0, "reportYear": 111.0}, "鼎隆大苑": {"street": "板橋區銘傳街", "builder": "福隆建設股份有限公司 代表人趙恩博", "totalUnits": 143.0, "zoning": "商業區", "usage": "G3-店鋪，H2-集合住宅，G2-一般事務所", "structure": "鋼筋混凝土造", "reportDate": "1101014", "salePeriod": "無", "landParcel": "江子翠段溪頭小段121地號,江子翠段溪頭小段120-4地號,江子翠段溪頭小段122-4地號,江子翠段溪頭小段122-5地號,江子翠段溪頭小段122-6地號,江子翠段溪頭小段122-7地號,江子翠段溪頭小段123-5地號,江子翠段溪頭小段123-9地號,江子翠段溪頭小段123-10地號,江子翠段溪頭小段123-11地號,江子翠段溪頭小段123-12地號,江子翠段溪頭小段123-13地號,江子翠段溪頭小段121-33地號,江子翠段溪頭小段123-14地號,江子翠段溪頭小段123-33地號,江子翠段溪頭小段123-34地號,江子翠段溪頭小段123-35地號,江子翠段溪頭小段121-34地號,江子翠段溪頭小段121-35地號,江子翠段溪頭小段121-36地號,江子翠段溪頭小段121-37地號,江子翠段溪頭小段121-38地號,江子翠段溪頭小段121-39地號,江子翠段溪頭小段122地號", "permitDate": "1100126", "permitNo": "108板建字第00316-1號", "landArea": 612.86, "reportYear": 110.0}, "福林沄典": {"street": "板橋區華江三路60號旁", "builder": "福典建設有限公司負責人：蔡建福", "totalUnits": 58.0, "zoning": "第二種住宅區", "usage": "H2集合住宅", "structure": "鋼筋混凝土構造", "reportDate": "1120419", "salePeriod": "1120419~1121231,自合約審查通過起開始自售", "landParcel": "板翠段35地號", "permitDate": "1120414", "permitNo": "112板建字第124號", "landArea": 255.86, "reportYear": 112.0}, "精曜臻寶": {"street": "板橋區中山路二段416巷", "builder": "精曜建設股份有限公司", "totalUnits": 53.0, "zoning": "住宅區", "usage": "住宅", "structure": "鋼筋混凝土構造", "reportDate": "1151019", "salePeriod": "1151102~1201231", "landParcel": "埔墘段20-55地號,埔墘段20-99地號,埔墘段20-100地號,埔墘段21-33地號,埔墘段21-34地號,埔墘段21-35地號,埔墘段21-39地號,埔墘段21-77地號,埔墘段21-78地號,埔墘段21-79地號", "permitDate": "1130119", "permitNo": "113板建字第00044號", "landArea": 1045.74, "reportYear": 115.0}, "遠揚之森A+": {"street": "板橋區遠東路與南雅南路二段交叉口", "builder": "遠揚建設股份有限公司", "totalUnits": 430.0, "zoning": "通訊數位專用區二", "usage": "H2-集合住宅", "structure": "鋼筋混凝土構造", "reportDate": "1140829", "salePeriod": "無", "landParcel": "亞東段982-1地號,亞東段984地號,亞東段990地號,亞東段1007-3地號,亞東段981-7地號,亞東段985地號,亞東段997地號,亞東段983地號,亞東段989地號,亞東段986地號", "permitDate": "1100428", "permitNo": "110板建字第00207號", "landArea": 3248.85, "reportYear": 114.0}, "遠雄合雅": {"street": "板橋區南雅東路、南雅西路一段124巷、南雅西路一段92巷9弄", "builder": "遠雄建設事業股份有限公司", "totalUnits": 323.0, "zoning": "住宅區", "usage": "H2:集合住宅、G3:店舖", "structure": "鋼筋混凝土造", "reportDate": "1141120", "salePeriod": "1140218~1180916", "landParcel": "新興段1172地號", "permitDate": "1140520", "permitNo": "114板建字第00127號", "landArea": 1314.36, "reportYear": 114.0}, "遠雄信義CENTER": {"street": "板橋區信義路", "builder": "遠雄建設事業股份有限公司", "totalUnits": 40.0, "zoning": "乙種工業區", "usage": "G3店舖、C2工廠、G2一般事務所", "structure": "鋼筋混凝土構造", "reportDate": "1130523", "salePeriod": "無", "landParcel": "信義段217地號", "permitDate": "1130402", "permitNo": "113板建字第00113號", "landArea": 1027.59, "reportYear": 113.0}, "德鄰豊": {"street": "板橋區華江一路", "builder": "德鄰建設股份有限公司", "totalUnits": 171.0, "zoning": "第二種住宅區", "usage": "H2：集合住宅、G3：店鋪", "structure": "鋼筋混凝土造", "reportDate": "1111007", "salePeriod": "1111007~1121006", "landParcel": "江翠段98地號,江翠段99-3地號", "permitDate": "1111005", "permitNo": "111板建字第00413號", "landArea": 1170.89, "reportYear": 111.0}, "德鄰織漾": {"street": "板橋區華江一路", "builder": "德鄰建設股份有限公司", "totalUnits": 62.0, "zoning": "第二種住宅區", "usage": "H2:集合住宅、G3:店鋪、B3:飲食店", "structure": "鋼筋混凝土造", "reportDate": "1130426", "salePeriod": "無", "landParcel": "江翠段99地號", "permitDate": "1130412", "permitNo": "113板建字第00123號", "landArea": 314.0, "reportYear": 113.0}, "德鄰織樺": {"street": "板橋區溪頭街", "builder": "德鄰開發股份有限公司", "totalUnits": 25.0, "zoning": "住宅區", "usage": "住家用", "structure": "鋼筋混凝土造", "reportDate": "1130415", "salePeriod": "無", "landParcel": "江子翠段溪頭小段243-114地號,江子翠段溪頭小段243-115地號,江子翠段溪頭小段243-122地號,江子翠段溪頭小段243-50地號,江子翠段溪頭小段83-3地號,江子翠段溪頭小段95-4地號,江子翠段溪頭小段96-1地號", "permitDate": "1120410", "permitNo": "112板建字第00113號", "landArea": 189.0, "reportYear": 113.0}, "樂富家": {"street": "板橋區中正段432及433地號", "builder": "忠茂建設開發股份有限公司", "totalUnits": 18.0, "zoning": "第一種住宅區", "usage": "集合住宅", "structure": "鋼筋混泥土構造", "reportDate": "1130131", "salePeriod": "1130101~1131231,無", "landParcel": "中正段432地號,中正段433地號", "permitDate": "1120428", "permitNo": "112板建字第00142號", "landArea": 115.6, "reportYear": 113.0}, "樂晴": {"street": "板橋區金門街369巷57弄", "builder": "潤旺建設股份有限公司", "totalUnits": 46.0, "zoning": "第一種住宅區", "usage": "H2集合住宅、G3一般零售業", "structure": "鋼筋混凝土構造", "reportDate": "1110728", "salePeriod": "無", "landParcel": "成功段137地號,成功段158地號", "permitDate": "1091229", "permitNo": "109板建字第00584號", "landArea": 276.14, "reportYear": 111.0}, "樂晴 II": {"street": "板橋區金門街369巷57弄", "builder": "潤旺建設股份有限公司", "totalUnits": 13.0, "zoning": "第一種住宅區", "usage": "H2集合住宅、G3店鋪", "structure": "鋼筋混凝土構造", "reportDate": "1110728", "salePeriod": "無", "landParcel": "成功段139地號,成功段156地號", "permitDate": "1091229", "permitNo": "109板建字第00583號", "landArea": 105.0, "reportYear": 111.0}, "潤泰峘翠": {"street": "板橋區田單北街與懷德街201巷交叉口", "builder": "潤泰創新國際股份有限公司 負責人：簡滄圳", "totalUnits": 297.0, "zoning": "住宅區及第二種住宅區", "usage": "H-2集合住宅", "structure": "鋼筋混凝土構造", "reportDate": "1150727", "salePeriod": "2026/8/1至全案完銷", "landParcel": "環翠段109地號,環翠段109-1地號,環翠段115地號,環翠段116地號,江子翠段第二崁小段39地號,江子翠段第二崁小段34-4地號,環翠段110地號,環翠段111地號,環翠段111-1地號,環翠段111-2地號,環翠段111-3地號,環翠段112地號,環翠段113地號,環翠段114地號", "permitDate": "1130523", "permitNo": "113板建字第00166號", "landArea": 1437.31, "reportYear": 115.0}, "樹學院": {"street": "板橋區中正路與新月一街交叉口", "builder": "和峻建設股份有限公司 負責人張展溢", "totalUnits": 61.0, "zoning": "第二種住宅區", "usage": "H2集合住宅.G3店鋪", "structure": "鋼筋混凝土造", "reportDate": "1100903", "salePeriod": "無", "landParcel": "新都段115地號", "permitDate": "1090227", "permitNo": "(108)板建字第00026-1號", "landArea": 297.0, "reportYear": 110.0}, "衡沐": {"street": "板橋區四維路177巷3弄與四維路137巷", "builder": "大陸建設股份有限公司", "totalUnits": 127.0, "zoning": "住宅區", "usage": "住家用", "structure": "鋼筋混凝土造", "reportDate": "1130515", "salePeriod": "無", "landParcel": "江子翠段新埔小段27-6地號", "permitDate": "1130503", "permitNo": "113板建字第00159號", "landArea": 675.18, "reportYear": 113.0}, "濱河帝景": {"street": "板橋區環河西路四段", "builder": "甲山林建設股份有限公司、達欣工程股份有限公司", "totalUnits": 448.0, "zoning": "第一種住宅區", "usage": "住商用、公益使用", "structure": "鋼筋混凝土造", "reportDate": "1140219", "salePeriod": "無", "landParcel": "港子嘴段1-18地號,港子嘴段1-20地號,港子嘴段59地號,港子嘴段59-1地號,港子嘴段59-2地號,港子嘴段59-5地號,港子嘴段59-6地號,港子嘴段59-7地號,港子嘴段59-8地號,港子嘴段59-9地號,港子嘴段59-10地號,港子嘴段59-11地號,港子嘴段1-21地號,港子嘴段59-12地號,港子嘴段59-13地號,港子嘴段59-14地號,港子嘴段59-15地號,港子嘴段59-16地號,港子嘴段59-17地號,港子嘴段59-18地號,港子嘴段59-19地號,港子嘴段59-21地號,港子嘴段59-22地號,港子嘴段1-22地號,港子嘴段59-23地號,港子嘴段59-24地號,港子嘴段59-29地號,港子嘴段59-30地號,港子嘴段60地號,港子嘴段60-1地號,港子嘴段60-6地號,港子嘴段60-7地號,港子嘴段60-9地號,港子嘴段58-2地號,港子嘴段58-4地號,港子嘴段58-6地號,港子嘴段58-7地號,港子嘴段58-9地號,港子嘴段58-10地號", "permitDate": "1140212", "permitNo": "114板建字第00034號", "landArea": 1309.22, "reportYear": 114.0}, "縵庭吾境": {"street": "板橋區永翠路與香社一路交叉口", "builder": "甘霖建設股份有限公司", "totalUnits": 174.0, "zoning": "住宅區(二)", "usage": "H2集合住宅、G3店鋪", "structure": "鋼筋混凝土構造", "reportDate": "1150602", "salePeriod": "無", "landParcel": "永翠段54地號", "permitDate": "1150511", "permitNo": "115板建字第00095號", "landArea": 937.13, "reportYear": 115.0}, "謙和文化博": {"street": "板橋區民生路二段226巷6弄1號", "builder": "謙和資產管理顧問股份有限公司", "totalUnits": 111.0, "zoning": "住宅區", "usage": "住家用", "structure": "鋼筋混凝土造", "reportDate": "1120824", "salePeriod": "無", "landParcel": "文化段993地號,文化段994地號,文化段1001地號,文化段1002地號,文化段1003地號,文化段1004地號,文化段1005地號,文化段1006地號,文化段1007地號,文化段1008-2地號", "permitDate": "1120815", "permitNo": "112板建字第00290號", "landArea": 406.11, "reportYear": 112.0}, "禮御": {"street": "板橋區忠孝路218號旁", "builder": "禮滿建設股份有限公司負責人：郭淑敏", "totalUnits": 176.0, "zoning": "住宅區", "usage": "H2：集合住宅 G3：店鋪.飲食店", "structure": "鋼筋混凝土造", "reportDate": "1111228", "salePeriod": "1120201~1171201,無", "landParcel": "重慶段4地號,重慶段5-2地號", "permitDate": "1090908", "permitNo": "109板建字第00381號", "landArea": 667.31, "reportYear": 111.0}, "馥華沐白": {"street": "板橋區永翠路", "builder": "馥麗建設股份有限公司代表人葉志?等1人", "totalUnits": 114.0, "zoning": "第二種住宅區", "usage": "H2集合住宅", "structure": "鋼筋混凝土構造", "reportDate": "1100812", "salePeriod": "無", "landParcel": "永翠段91地號", "permitDate": "1100809", "permitNo": "110板建字第00373號", "landArea": 726.0, "reportYear": 110.0}, "馥華原真": {"street": "板橋區大觀段", "builder": "馥華開發建設股份有限公司 負責人周俊文", "totalUnits": 224.0, "zoning": "住宅區(再發展區)", "usage": "H2集合住宅、F3幼兒園", "structure": "鋼骨鋼筋混凝土構造、鋼筋混凝土構造", "reportDate": "1120428", "salePeriod": "無", "landParcel": "大觀段864-2地號,大觀段868-2地號,大觀段871-2地號", "permitDate": "1120426", "permitNo": "112板建字第00141號", "landArea": 1302.0, "reportYear": 112.0}, "寶格利": {"street": "板橋區國光路", "builder": "皇翔建設股份有限公司", "totalUnits": 501.0, "zoning": "住宅區", "usage": "G3店舖、G2一般事務所、H2集合住宅", "structure": "鋼骨構造", "reportDate": "1150320", "salePeriod": "無", "landParcel": "民權段436地號,民權段437地號,民權段498-3地號,民權段499地號", "permitDate": "1140625", "permitNo": "114板建字第00151號", "landArea": 2166.2, "reportYear": 115.0}, "鑄見": {"street": "板橋區松江街119號旁", "builder": "威堡建設股份有限公司", "totalUnits": 145.0, "zoning": "住宅區", "usage": "集合住宅， 店舖， 文教設施", "structure": "鋼筋混凝土造", "reportDate": "1140718", "salePeriod": "無", "landParcel": "江子翠段溪頭小段119-47地號,江子翠段溪頭小段119-48地號,江子翠段溪頭小段120-23地號,江子翠段溪頭小段120-24地號,江子翠段溪頭小段120-25地號,江子翠段溪頭小段122-1地號,江子翠段溪頭小段175地號,江子翠段溪頭小段176地號,江子翠段溪頭小段176-4地號,江子翠段溪頭小段119-49地號,江子翠段溪頭小段119-50地號,江子翠段溪頭小段119-51地號,江子翠段溪頭小段119-52地號,江子翠段溪頭小段119-53地號,江子翠段溪頭小段119-54地號,江子翠段溪頭小段120-6地號,江子翠段溪頭小段120-22地號", "permitDate": "1140603", "permitNo": "114板建字第00135號", "landArea": 614.37, "reportYear": 114.0}, "觀翠": {"street": "板橋區華江一路", "builder": "九泰欣業股份有限公司", "totalUnits": 58.0, "zoning": "商業區", "usage": "集合住宅(H2)，店鋪(G3)，一般事務所(G2)", "structure": "鋼筋混凝土造", "reportDate": "1120616", "salePeriod": "1120717~1121231", "landParcel": "江翠段178地號", "permitDate": "1110323", "permitNo": "111板建字第00120號", "landArea": 264.0, "reportYear": 112.0}, "HELLO WIN 迎家": {"street": "板橋區松柏街22巷2號", "builder": "鈞美建設股份有限公司", "totalUnits": 38.0, "zoning": "住宅區", "usage": "店鋪、集合住宅", "structure": "鋼筋混凝土造", "reportDate": "1130125", "salePeriod": "無", "landParcel": "江子翠段第二崁小段156-30地號,江子翠段第二崁小段156-31地號,江子翠段第二崁小段156-32地號", "permitDate": "1121218", "permitNo": "112板建字第00447號", "landArea": 119.79, "reportYear": 113.0}, "J12": {"street": "板橋區重慶路93巷", "builder": "喬邦開發股份有限公司", "totalUnits": 89.0, "zoning": "商業區", "usage": "H2：集合住宅，G2：一般事務所，G3店鋪（＜500平方米）", "structure": "鋼筋混凝土", "reportDate": "1121201", "salePeriod": "無", "landParcel": "介壽段1061地號,介壽段1062地號,介壽段1107地號,介壽段1108地號,介壽段1109地號,介壽段1106-1地號,介壽段1061-1地號,介壽段1069-1地號,介壽段1109-1地號,介壽段1107-1地號,介壽段1108-1地號,介壽段1063地號,介壽段1064地號,介壽段1065地號,介壽段1066地號,介壽段1067地號,介壽段1068地號,介壽段1069地號,介壽段1106地號", "permitDate": "1121129", "permitNo": "112板建字第00410號", "landArea": 307.0, "reportYear": 112.0}};
+    let PROJECT_INFO = EMBEDDED_PROJECT_INFO;
+    let PROJECT_SOLD_COUNTS = new Map();
     let PROJECTS = [];
     let ALL_ROWS = [];
     let ALL_YEARS = [];
@@ -799,16 +877,6 @@
       return 6;
     }
 
-    function parseDateNum(dt, ym) {
-      const m = String(dt || '').match(/(\d+)\D+(\d+)\D+(\d+)/);
-      if (m) {
-        let y = +m[1];
-        if (y > 1911) y -= 1911;
-        return y * 10000 + (+m[2]) * 100 + (+m[3]);
-      }
-      return (ym || 0) * 100;
-    }
-
     function hydrateDataset(payload, isHotSwap) {
       if (!payload || !Array.isArray(payload.rows) || !payload.rows.length) return false;
       AREAS = payload.areas || [];
@@ -817,15 +885,26 @@
       ROOMS = payload.rooms || [];
       EVENTS = payload.events || [];
       PROJECTS = payload.projects || [];
+      if (payload.projectInfo && Object.keys(payload.projectInfo).length) {
+        PROJECT_INFO = payload.projectInfo;
+      } else if (typeof EMBEDDED_PROJECT_INFO !== 'undefined' && (!PROJECT_INFO || !Object.keys(PROJECT_INFO).length)) {
+        PROJECT_INFO = EMBEDDED_PROJECT_INFO;
+      }
       ALL_ROWS = payload.rows.map(r => ({
         yr: r[0], ym: r[1], areaI: r[2], projI: r[3], typeI: r[4], floorI: r[5], evI: r[6], rmI: r[7],
         isRes: r[8] === 1, isBench: r[9] === 1, isCancel: r[10] === 1,
         tot: r[11], hp: r[12], unit: r[13], totArea: r[14], houseArea: r[15],
         mainRatio: r[16], parkP: r[17], parkUnit: r[18], flr: r[19], maxFlr: r[20],
-        dt: r[21], ymd: parseDateNum(r[21], r[1]), unitNo: r[22],
+        dt: r[21], unitNo: r[22],
         pbI: getPriceBand(r[11]), pgI: getPingBand(r[15])
       }));
       ALL_YEARS = Array.from(new Set(ALL_ROWS.map(r => r.yr))).sort((a, b) => a - b);
+      PROJECT_SOLD_COUNTS = new Map();
+      ALL_ROWS.forEach(r => {
+        if (r.isCancel) return;
+        const nm = PROJECTS[r.projI]?.[0] || '';
+        if (nm) PROJECT_SOLD_COUNTS.set(nm, (PROJECT_SOLD_COUNTS.get(nm) || 0) + 1);
+      });
       const minYr = ALL_YEARS[0] || 101;
       const maxYr = ALL_YEARS[ALL_YEARS.length - 1] || 115;
       CURRENT_MAX_YR = maxYr;
@@ -852,6 +931,10 @@
       peerNtpcSort: 'yrTr',
       peerNtpcSearch: '',
       peerHistAgency: 'ALL',
+      geoRightMode: 'table',
+      geoTblSort: 'uAvg',
+      geoTblDir: -1,
+      geoTblSearch: '',
       // Scope
       yrMin: 101, yrMax: 115,
       resOnly: true,
@@ -1259,22 +1342,29 @@
       else list.sort((a, b) => b.tAvg - a.tAvg);
 
       if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-[var(--muted-foreground)]">無符合建案</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-[var(--muted-foreground)]">無符合建案</td></tr>`;
         return;
       }
       tbody.innerHTML = list.slice(0, 60).map(x => {
         const sel = state.cfProjs.has(x.pi);
+        const info = getProjectInfo(x.name);
+        const soldAll = PROJECT_SOLD_COUNTS.get(x.name) || x.n;
+        const rate = (info && info.totalUnits > 0) ? Math.min(100, (soldAll / info.totalUnits) * 100) : null;
+        const rateCls = rate == null ? 'text-[var(--muted-foreground)]' : rate >= 80 ? 'text-[var(--chart-2)] font-semibold' : rate >= 40 ? 'text-[var(--chart-3)] font-semibold' : 'text-[var(--primary)]';
+        const infoTip = info ? `${x.name}｜起造人：${info.builder || '—'}｜建材：${info.structure || '—'}｜分區：${info.zoning || '—'}` : x.name;
         return `
           <tr class="ov-proj-row cursor-pointer transition ${sel ? 'bg-[var(--primary)]/15' : 'hover:bg-[var(--secondary)]/40'}" data-pi="${x.pi}">
-            <td class="py-1.5 pr-2 font-medium max-w-[160px] truncate" title="${x.name}">
-              ${x.isBench ? '<span class="inline-block w-1.5 h-1.5 rounded-full bg-[var(--warning)] mr-1"></span>' : ''}${x.name}
+            <td class="py-1.5 pr-2 font-medium max-w-[175px] truncate" title="${infoTip.replace(/"/g, '&quot;')}">
+              ${x.isBench ? '<span class="inline-block w-1.5 h-1.5 rounded-full bg-[var(--warning)] mr-1"></span>' : ''}<span>${x.name}</span>${info ? `<button type="button" class="ml-1 text-[11px] text-[var(--link)] opacity-80 hover:opacity-100 cursor-pointer" title="查看建案基本資料" onclick="event.stopPropagation();openProjectModal('${x.name.replace(/'/g, "\\'")}')">ⓘ</button>` : ''}
             </td>
             <td class="py-1.5 px-1.5 text-[var(--muted-foreground)] whitespace-nowrap">${x.area}</td>
             <td class="py-1.5 px-1.5 text-right font-semibold">${fmt(x.salesB, 1)}億</td>
             <td class="py-1.5 px-1.5 text-right">${x.n}</td>
             <td class="py-1.5 px-1.5 text-right font-semibold text-[var(--primary)]">${fmt(x.uAvg, 2)}</td>
             <td class="py-1.5 px-1.5 text-right">${fmt(x.tAvg, 0)}萬</td>
-            <td class="py-1.5 pl-1.5 text-right">${fmt(x.pAvg, 1)}坪</td>
+            <td class="py-1.5 px-1.5 text-right">${fmt(x.pAvg, 1)}坪</td>
+            <td class="py-1.5 px-1.5 text-right text-[var(--muted-foreground)] whitespace-nowrap">${info && info.landArea ? fmt(info.landArea, 0) : '—'}</td>
+            <td class="py-1.5 pl-1.5 text-right whitespace-nowrap ${rateCls}" title="${info && info.totalUnits ? `累計實登 ${soldAll} / 總戶數 ${Math.round(info.totalUnits)} 戶` : '無總戶數資料'}">${rate != null ? fmt(rate, 0) + '%' : '—'}</td>
           </tr>`;
       }).join('');
       tbody.querySelectorAll('.ov-proj-row').forEach(tr => {
@@ -1767,7 +1857,11 @@
 
     function renderGeoAndScatter() {
       drawGeoMap();
-      drawScatterPlot();
+      if (state.geoRightMode === 'scatter') {
+        drawScatterPlot();
+      } else {
+        renderGeoProjectTable();
+      }
     }
 
     function demoThemeMeta(mode) {
@@ -1816,11 +1910,6 @@
       return _incRankCache;
     }
 
-    function calcPr(rank, total) {
-      if (!rank || !total) return 0;
-      return Math.min(99, Math.max(1, Math.round(((total - rank) / total) * 100)));
-    }
-
     function buildDemoTooltipBlock(dm, vName) {
       if (!dm) return '';
       const g5Color = dm.g5y >= 0 ? '#34d399' : '#f87171';
@@ -1829,7 +1918,7 @@
       if (vName) {
         const rc = getIncomeRankCache().areaMap[vName];
         if (rc) {
-          rankLine = `<div style="margin-top:2px;color:#fbbf24;">所得排名：<b>${rc.aName} 第 ${rc.areaRank}/${rc.areaTotal} 里</b>｜<b>板橋區 第 ${rc.bqRank}/${rc.bqTotal} 里 (PR ${calcPr(rc.bqRank, rc.bqTotal)})</b></div>`;
+          rankLine = `<div style="margin-top:2px;color:#fbbf24;">所得排名：<b>${rc.aName} 第 ${rc.areaRank}/${rc.areaTotal} 里</b>｜<b>板橋區 第 ${rc.bqRank}/${rc.bqTotal} 里</b></div>`;
         }
       }
       return `
@@ -2059,13 +2148,28 @@
             fillOpacity: sel ? 0.96 : 0.82
           });
 
+          const pInfo = getProjectInfo(it.name);
+          const pSoldAll = PROJECT_SOLD_COUNTS.get(it.name) || it.n;
+          const pRate = (pInfo && pInfo.totalUnits > 0) ? Math.min(100, (pSoldAll / pInfo.totalUnits) * 100) : null;
+          const pInfoBlock = pInfo ? `
+            <div style="margin-top:5px;padding-top:5px;border-top:1px solid rgba(148,163,184,0.28);font-size:11px;line-height:1.5;">
+              ${pInfo.builder ? `<div>起造人：<b>${pInfo.builder}</b></div>` : ''}
+              <div class="tabular-nums">基地：<b>${pInfo.landArea ? fmt(pInfo.landArea,1)+'坪' : '—'}</b>｜總戶數：<b>${pInfo.totalUnits ? Math.round(pInfo.totalUnits)+'戶' : '—'}</b>${pRate != null ? `｜去化率：<b style="color:#34d399;">${fmt(pRate,1)}%</b>` : ''}</div>
+              <div>分區：<b>${pInfo.zoning || '—'}</b>｜建材：<b>${pInfo.structure || '—'}</b></div>
+              ${pInfo.permitNo ? `<div style="opacity:0.8;">建照：${pInfo.permitNo}</div>` : ''}
+            </div>` : '';
           mk.bindTooltip(`
             <div style="font-weight:700;margin-bottom:2px;">${it.isBench ? '★ ' : ''}${it.name}</div>
             <div style="opacity:0.75;font-size:11px;margin-bottom:4px;">${it.area}・${it.addr}</div>
             <div class="tabular-nums">成交：<b>${it.n.toLocaleString()} 筆</b>｜平均單價：<b>${fmt(it.uAvg,2)} 萬/坪</b></div>
             <div class="tabular-nums">平均總價：<b>${fmt(it.tAvg,0)} 萬</b>｜平均房屋坪：<b>${fmt(it.pAvg,1)} 坪</b></div>
-            <div style="opacity:0.65;font-size:11px;margin-top:4px;">點擊泡泡可交叉篩選此建案</div>
+            ${pInfoBlock}
+            <div style="opacity:0.65;font-size:11px;margin-top:4px;">單擊交叉篩選此建案｜雙擊開啟建案基本資料卡</div>
           `, { className: 'osm-tip', sticky: true, direction: 'top', offset: [0, -8] });
+          mk.on('dblclick', (ev) => {
+            L.DomEvent.stopPropagation(ev);
+            openProjectModal(it.name);
+          });
 
           mk.on('click', (ev) => {
             L.DomEvent.stopPropagation(ev);
@@ -2503,7 +2607,7 @@
         );
       }
       const arr = list.slice();
-      if (state.tblSort === 'ymDesc') arr.sort((a, b) => b.ymd - a.ymd || b.tot - a.tot);
+      if (state.tblSort === 'ymDesc') arr.sort((a, b) => b.ym - a.ym || b.tot - a.tot);
       else if (state.tblSort === 'unitDesc') arr.sort((a, b) => b.unit - a.unit);
       else if (state.tblSort === 'unitAsc') arr.sort((a, b) => a.unit - b.unit);
       else if (state.tblSort === 'totDesc') arr.sort((a, b) => b.tot - a.tot);
@@ -2532,7 +2636,7 @@
         <tr class="hover:bg-[var(--secondary)]/30">
           <td class="py-1.5 pr-2 text-[var(--muted-foreground)] whitespace-nowrap">${r.dt}</td>
           <td class="py-1.5 px-2 whitespace-nowrap">${AREAS[r.areaI]}</td>
-          <td class="py-1.5 px-2 font-medium whitespace-nowrap">${r.isBench ? '<span class="text-[var(--warning)] mr-1">★</span>' : ''}${PROJECTS[r.projI][0]}</td>
+          <td class="py-1.5 px-2 font-medium whitespace-nowrap">${r.isBench ? '<span class="text-[var(--warning)] mr-1">★</span>' : ''}${PROJECTS[r.projI][0]}${getProjectInfo(PROJECTS[r.projI][0]) ? `<button type="button" class="ml-1 text-[11px] text-[var(--link)] opacity-80 hover:opacity-100 cursor-pointer" title="查看建案基本資料" onclick="openProjectModal('${PROJECTS[r.projI][0].replace(/'/g, "\\'")}')">ⓘ</button>` : ''}</td>
           <td class="py-1.5 px-2 text-[var(--muted-foreground)] whitespace-nowrap">${r.unitNo} (${r.flr}/${r.maxFlr}F)</td>
           <td class="py-1.5 px-2 whitespace-nowrap">${ROOMS[r.rmI]}</td>
           <td class="py-1.5 px-2 text-right font-semibold">${fmt(r.tot, 0)}</td>
@@ -2832,29 +2936,24 @@
         isBench: rows.some(x => x.isBench)
       })).sort((a, b) => b.n - a.n);
 
-      const prInc = calcPr(rInc, totalV);
-      const prGrow = calcPr(rGrow, totalV);
-      const prCol = calcPr(rCol, totalV);
-
       // Header
       document.getElementById('vmTitle').textContent = `新北市板橋區 ${vName}`;
       document.getElementById('vmAreaBadge').textContent = `${aName}生活圈`;
       document.getElementById('vmCode').textContent = vdm.code ? `代碼 ${vdm.code.slice(0,8)}-${vdm.code.slice(8)}` : '';
       document.getElementById('vmRanks').innerHTML = `
         <span class="px-2 py-0.5 rounded bg-[var(--warning)]/15 text-[var(--warning)] border border-[var(--warning)]/40 tabular-nums font-medium">所得：${aName} 第 <b>${rIncArea}</b> / ${areaTotalV} 里</span>
-        <span class="px-2 py-0.5 rounded bg-[var(--warning)]/15 text-[var(--warning)] border border-[var(--warning)]/40 tabular-nums font-medium">所得：板橋區 第 <b>${rInc}</b> / ${totalV} 里（PR <b>${prInc}</b>）</span>
-        <span class="px-2 py-0.5 rounded bg-[var(--secondary)] tabular-nums">成長第 <b>${rGrow}</b> / ${totalV}（PR <b>${prGrow}</b>）</span>
-        <span class="px-2 py-0.5 rounded bg-[var(--secondary)] tabular-nums">學歷第 <b>${rCol}</b> / ${totalV}（PR <b>${prCol}</b>）</span>
+        <span class="px-2 py-0.5 rounded bg-[var(--warning)]/15 text-[var(--warning)] border border-[var(--warning)]/40 tabular-nums font-medium">所得：板橋區 第 <b>${rInc}</b> / ${totalV} 里</span>
+        <span class="px-2 py-0.5 rounded bg-[var(--secondary)] tabular-nums">成長第 <b>${rGrow}</b> / ${totalV}</span>
+        <span class="px-2 py-0.5 rounded bg-[var(--secondary)] tabular-nums">學歷第 <b>${rCol}</b> / ${totalV}</span>
       `;
 
       const pctBar = (label, valTxt, rank, total, color) => {
         const pct = Math.max(4, Math.round(((total - rank + 1) / total) * 100));
-        const pr = calcPr(rank, total);
         return `
           <div class="space-y-1 text-xs">
             <div class="flex justify-between tabular-nums">
               <span class="text-[var(--muted-foreground)]">${label}</span>
-              <span><b>${valTxt}</b> <span class="text-[var(--muted-foreground)]">（PR <b class="text-[var(--foreground)]">${pr}</b>・全板橋前 ${Math.max(1, Math.round(rank / total * 100))}%・第${rank}名）</span></span>
+              <span><b>${valTxt}</b> <span class="text-[var(--muted-foreground)]">（全板橋前 ${Math.max(1, Math.round(rank / total * 100))}%・第${rank}名）</span></span>
             </div>
             <div class="w-full h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
               <div class="h-full rounded-full" style="width:${pct}%; background:${color}"></div>
@@ -2876,8 +2975,7 @@
           <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--warning)]/45">
             <div class="text-[var(--muted-foreground)]">平均所得 (113年)</div>
             <div class="text-lg font-bold mt-0.5 text-[var(--warning)]">${fmt(vdm.incAvg,1)} <span class="text-xs font-normal">萬/戶</span></div>
-            <div class="text-[11px] font-semibold mt-0.5">${aName} 第 ${rIncArea}/${areaTotalV}</div>
-            <div class="text-[11px] font-semibold">板橋 第 ${rInc}/${totalV}・PR ${prInc}</div>
+            <div class="text-[11px] font-semibold mt-0.5">${aName} 第 ${rIncArea}/${areaTotalV}・板橋 第 ${rInc}/${totalV}</div>
             <div class="text-[11px] text-[var(--muted-foreground)]">中位 ${fmt(vdm.incMed,1)}萬・${vdm.taxUnits.toLocaleString()}戶</div>
           </div>
           <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
@@ -2923,7 +3021,7 @@
         <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] space-y-2 text-xs">
           <div class="flex items-center justify-between">
             <span class="font-bold">「${aName}」各里 113 年所得排行（共 ${areaTotalV} 里・點擊可切換檢視）</span>
-            <span class="text-[var(--muted-foreground)] tabular-nums">本里：圈內第 <b>${rIncArea}/${areaTotalV}</b>｜板橋第 <b>${rInc}/${totalV}</b>（PR <b>${prInc}</b>）</span>
+            <span class="text-[var(--muted-foreground)] tabular-nums">本里：圈內第 <b>${rIncArea}/${areaTotalV}</b>｜板橋第 <b>${rInc}/${totalV}</b></span>
           </div>
           <div class="max-h-44 overflow-y-auto thin-scroll">
             <table class="w-full text-xs text-left border-collapse tabular-nums">
@@ -2933,7 +3031,7 @@
                   <th class="py-1 px-2">里名</th>
                   <th class="py-1 px-2 text-right">平均所得(萬/戶)</th>
                   <th class="py-1 px-2 text-right">所得中位</th>
-                  <th class="py-1 pl-2 text-right">板橋區排名 (126里 / PR)</th>
+                  <th class="py-1 pl-2 text-right">板橋區排名 (126里)</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-[var(--card-border)]">
@@ -2943,7 +3041,7 @@
                     <td class="py-1.5 px-2 ${item.vName === vName ? 'text-[var(--warning)]' : ''}">${item.vName}${item.vName === vName ? '（目前）' : ''}</td>
                     <td class="py-1.5 px-2 text-right font-semibold text-[var(--warning)]">${fmt(item.incAvg,1)} 萬</td>
                     <td class="py-1.5 px-2 text-right text-[var(--muted-foreground)]">${fmt(item.incMed,1)} 萬</td>
-                    <td class="py-1.5 pl-2 text-right whitespace-nowrap">第 <b>${item.bqRank}</b> / ${item.bqTotal} 里 <span class="text-[var(--muted-foreground)]">(PR ${calcPr(item.bqRank, item.bqTotal)})</span></td>
+                    <td class="py-1.5 pl-2 text-right">第 <b>${item.bqRank}</b> / ${item.bqTotal} 里</td>
                   </tr>`).join('')}
               </tbody>
             </table>
@@ -3665,7 +3763,7 @@
 
       function syncGeoCharts() {
         if (typeof osmMap !== 'undefined' && osmMap) osmMap.invalidateSize(false);
-        if (state.view === 'geo' && typeof drawScatterPlot === 'function') drawScatterPlot();
+        if (state.view === 'geo' && state.geoRightMode === 'scatter' && typeof drawScatterPlot === 'function') drawScatterPlot();
       }
 
       function applySplit(newPct, persist = false) {
@@ -3732,7 +3830,7 @@
       // Keep scatter canvas crisp on container resize
       if (rightPane && typeof ResizeObserver !== 'undefined') {
         const ro = new ResizeObserver(() => {
-          if (state.view === 'geo' && typeof drawScatterPlot === 'function') {
+          if (state.view === 'geo' && state.geoRightMode === 'scatter' && typeof drawScatterPlot === 'function') {
             if (rafId) cancelAnimationFrame(rafId);
             rafId = requestAnimationFrame(() => { drawScatterPlot(); rafId = null; });
           }
@@ -3740,6 +3838,366 @@
         ro.observe(rightPane);
       }
     })();
+
+    // ================= GEO RIGHT PANE: PROJECT STATS TABLE (LOOKER-STYLE) =================
+    function rocToWesternDate(dtStr) {
+      if (!dtStr) return '';
+      const m = String(dtStr).trim().match(/^(\d{2,3})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+      if (!m) return String(dtStr).trim();
+      const y = parseInt(m[1], 10) + 1911;
+      const mo = parseInt(m[2], 10);
+      const da = parseInt(m[3], 10);
+      return `${y}年${mo}月${da}日`;
+    }
+
+    function rocDateSortKey(dtStr) {
+      if (!dtStr) return 0;
+      const m = String(dtStr).trim().match(/^(\d{2,3})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+      if (!m) return 0;
+      return (parseInt(m[1], 10) + 1911) * 10000 + parseInt(m[2], 10) * 100 + parseInt(m[3], 10);
+    }
+
+    function buildGeoProjectRows() {
+      const grp = new Map();
+      FILTERED.forEach(r => {
+        if (!grp.has(r.projI)) grp.set(r.projI, []);
+        grp.get(r.projI).push(r);
+      });
+      const rows = [];
+      grp.forEach((list, pi) => {
+        const p = PROJECTS[pi];
+        if (!p) return;
+        const name = p[0];
+        const area = AREAS[p[1]] || '未分類';
+        const info = getProjectInfo(name);
+        const n = list.length;
+        const uAvg = list.reduce((s, r) => s + r.unit, 0) / n;
+        const pAvg = list.reduce((s, r) => s + r.houseArea, 0) / n;
+        const salesYi = list.reduce((s, r) => s + r.tot, 0) / 10000;
+        const pkuList = list.filter(r => r.parkUnit > 0).map(r => r.parkUnit);
+        const parkAvg = pkuList.length ? (pkuList.reduce((s, v) => s + v, 0) / pkuList.length) : null;
+        // 房車比 = 總車位數 / 成交戶數（每筆車位數 = round(parkP / parkUnit)）
+        let spots = 0;
+        list.forEach(r => {
+          if (r.parkP > 0 && r.parkUnit > 0) spots += Math.max(1, Math.round(r.parkP / r.parkUnit));
+          else if (r.parkP > 0) spots += 1;
+        });
+        const parkRatio = spots / n;
+        let minKey = Infinity, maxKey = -Infinity, minDt = '', maxDt = '';
+        list.forEach(r => {
+          const k = rocDateSortKey(r.dt);
+          if (k > 0) {
+            if (k < minKey) { minKey = k; minDt = r.dt; }
+            if (k > maxKey) { maxKey = k; maxDt = r.dt; }
+          }
+        });
+        const soldAll = PROJECT_SOLD_COUNTS.get(name) || n;
+        const sellRate = (info && info.totalUnits > 0) ? (soldAll / info.totalUnits) * 100 : null;
+        rows.push({
+          pi, name, area, lat: p[2], lng: p[3],
+          isBench: list.some(r => r.isBench),
+          builder: info ? (info.builder || '') : '',
+          landArea: info ? info.landArea : null,
+          zoning: info ? (info.zoning || '') : '',
+          totalUnits: info ? info.totalUnits : null,
+          n, uAvg, parkAvg, salesYi, pAvg, parkRatio,
+          minKey: minKey === Infinity ? 0 : minKey,
+          maxKey: maxKey === -Infinity ? 0 : maxKey,
+          minDt, maxDt, sellRate, hasInfo: !!info
+        });
+      });
+
+      const q = (state.geoTblSearch || '').trim().toLowerCase();
+      const filtered = q ? rows.filter(x =>
+        x.name.toLowerCase().includes(q) ||
+        x.builder.toLowerCase().includes(q) ||
+        x.area.toLowerCase().includes(q) ||
+        x.zoning.toLowerCase().includes(q)
+      ) : rows;
+
+      const k = state.geoTblSort || 'uAvg';
+      const dir = state.geoTblDir || -1;
+      filtered.sort((a, b) => {
+        if (k === 'name' || k === 'builder' || k === 'area' || k === 'zoning') {
+          return dir * String(a[k] || '').localeCompare(String(b[k] || ''), 'zh-Hant');
+        }
+        if (k === 'minDt') return dir * (a.minKey - b.minKey);
+        if (k === 'maxDt') return dir * (a.maxKey - b.maxKey);
+        const av = a[k] == null ? -Infinity : a[k];
+        const bv = b[k] == null ? -Infinity : b[k];
+        return dir * (av - bv);
+      });
+      return filtered;
+    }
+
+    function renderGeoProjectTable() {
+      const tbody = document.getElementById('geoProjTbody');
+      const footer = document.getElementById('geoTblFooter');
+      if (!tbody) return;
+
+      // Update header sort arrows
+      document.querySelectorAll('.geo-th').forEach(th => {
+        const key = th.dataset.gsort;
+        const baseTxt = th.dataset.base || th.textContent.replace(/\s*[▲▼]$/, '');
+        th.dataset.base = baseTxt;
+        if (key === state.geoTblSort) {
+          th.textContent = baseTxt + (state.geoTblDir === -1 ? ' ▼' : ' ▲');
+          th.classList.add('text-[var(--primary)]');
+        } else {
+          th.textContent = baseTxt;
+          th.classList.remove('text-[var(--primary)]');
+        }
+      });
+
+      const list = buildGeoProjectRows();
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="15" class="py-10 text-center text-[var(--muted-foreground)]">目前篩選無符合建案資料</td></tr>`;
+        if (footer) footer.textContent = '0 案';
+        return;
+      }
+
+      tbody.innerHTML = list.map((x, idx) => {
+        const isTop3 = idx < 3;
+        const sel = state.cfProjs.has(x.pi);
+        const rowColor = isTop3 ? 'text-[var(--chart-5)]' : '';
+        const stickyBg = sel ? 'bg-[var(--primary)]/20' : 'bg-[var(--background)] group-hover:bg-[var(--card)]';
+        const sellTip = x.sellRate != null ? `累計實登去化率 ${fmt(x.sellRate, 1)}%` : '';
+        return `<tr class="geo-proj-row group cursor-pointer transition ${sel ? 'bg-[var(--primary)]/15' : 'hover:bg-[var(--card)]/70'} ${rowColor}" data-pi="${x.pi}" data-lat="${x.lat}" data-lng="${x.lng}">
+          <td class="py-2 px-2 text-right font-mono sticky left-0 z-10 ${stickyBg} ${isTop3 ? 'font-bold' : 'text-[var(--muted-foreground)]'}">${idx + 1}.</td>
+          <td class="py-2 px-2 font-semibold whitespace-nowrap sticky left-8 z-10 ${stickyBg} border-r border-[var(--card-border)]">
+            ${x.isBench ? '<span class="inline-block w-1.5 h-1.5 rounded-full bg-[var(--warning)] mr-1 align-middle"></span>' : ''}<span>${x.name}</span>${x.hasInfo ? `<button type="button" class="ml-1 text-[11px] text-[var(--link)] opacity-80 hover:opacity-100 cursor-pointer" title="查看完整建案基本資料" onclick="event.stopPropagation();openProjectModal('${x.name.replace(/'/g, "\\'")}')">ⓘ</button>` : ''}
+          </td>
+          <td class="py-2 px-2 max-w-[160px] truncate" title="${x.builder.replace(/"/g, '&quot;')}">${x.builder || '<span class="opacity-40">—</span>'}</td>
+          <td class="py-2 px-2 whitespace-nowrap">${x.area}</td>
+          <td class="py-2 px-2 text-right font-mono whitespace-nowrap">${x.landArea != null ? fmt(x.landArea, 2) + '坪' : '<span class="opacity-40">—</span>'}</td>
+          <td class="py-2 px-2 max-w-[120px] truncate whitespace-nowrap" title="${x.zoning.replace(/"/g, '&quot;')}">${x.zoning || '<span class="opacity-40">—</span>'}</td>
+          <td class="py-2 px-2 text-right font-mono whitespace-nowrap">${x.totalUnits != null ? Math.round(x.totalUnits).toLocaleString() + '戶' : '<span class="opacity-40">—</span>'}</td>
+          <td class="py-2 px-2 text-right font-mono whitespace-nowrap font-semibold" title="${sellTip}">${x.n.toLocaleString()}戶</td>
+          <td class="py-2 px-2 text-right font-mono whitespace-nowrap font-bold ${isTop3 ? '' : 'text-[var(--primary)]'}">${fmt(x.uAvg, 2)}萬</td>
+          <td class="py-2 px-2 text-right font-mono whitespace-nowrap">${x.parkAvg != null ? Math.round(x.parkAvg) + '萬' : '<span class="opacity-40">—</span>'}</td>
+          <td class="py-2 px-2 text-right font-mono whitespace-nowrap font-semibold">${fmt(x.salesYi, 2)}億</td>
+          <td class="py-2 px-2 text-right font-mono whitespace-nowrap">${fmt(x.pAvg, 2)}坪</td>
+          <td class="py-2 px-2 text-right font-mono whitespace-nowrap">${x.parkRatio > 0 ? x.parkRatio.toFixed(2) : '0'}</td>
+          <td class="py-2 px-2 text-right font-mono whitespace-nowrap">${rocToWesternDate(x.minDt) || '—'}</td>
+          <td class="py-2 px-2 text-right font-mono whitespace-nowrap">${rocToWesternDate(x.maxDt) || '—'}</td>
+        </tr>`;
+      }).join('');
+
+      tbody.querySelectorAll('.geo-proj-row').forEach(tr => {
+        tr.addEventListener('click', () => {
+          const pi = parseInt(tr.dataset.pi, 10);
+          const lat = parseFloat(tr.dataset.lat);
+          const lng = parseFloat(tr.dataset.lng);
+          toggleSet(state.cfProjs, pi);
+          if (state.cfProjs.has(pi) && typeof osmMap !== 'undefined' && osmMap && isFinite(lat) && isFinite(lng)) {
+            osmMap.setView([lat, lng], Math.max(osmMap.getZoom(), 15), { animate: true });
+          }
+        });
+      });
+
+      const totDeals = list.reduce((s, x) => s + x.n, 0);
+      const totSales = list.reduce((s, x) => s + x.salesYi, 0);
+      if (footer) {
+        footer.innerHTML = `
+          <div>合計：<b>${list.length}</b> 案｜成交 <b>${totDeals.toLocaleString()}</b> 戶｜總銷 <b>${fmt(totSales, 2)}</b> 億</div>
+          <div>1 - ${list.length} / ${list.length}</div>
+        `;
+      }
+    }
+
+    (function bindGeoRightPanelEvents() {
+      // Mode toggle (建案統計 vs 散佈圖)
+      function setGeoRightMode(mode) {
+        state.geoRightMode = mode;
+        const isTbl = mode === 'table';
+        const tblWrap = document.getElementById('geoTblWrap');
+        const scWrap = document.getElementById('geoScWrap');
+        const tblCtrl = document.getElementById('geoTblControls');
+        const scCtrl = document.getElementById('geoScControls');
+        const title = document.getElementById('geoRightTitle');
+        const sub = document.getElementById('geoRightSub');
+        if (tblWrap) { tblWrap.classList.toggle('hidden', !isTbl); tblWrap.classList.toggle('flex', isTbl); }
+        if (scWrap)  { scWrap.classList.toggle('hidden', isTbl);  scWrap.classList.toggle('flex', !isTbl); }
+        if (tblCtrl) { tblCtrl.classList.toggle('hidden', !isTbl); tblCtrl.classList.toggle('flex', isTbl); }
+        if (scCtrl)  { scCtrl.classList.toggle('hidden', isTbl);  scCtrl.classList.toggle('flex', !isTbl); }
+        if (title) title.textContent = isTbl ? '建案統計資料（依目前篩選即時彙整）' : '多維散佈分析（最多取樣 3,500 筆加速繪製）';
+        if (sub) sub.textContent = isTbl ? '點欄位表頭排序｜點列交叉篩選並聚焦地圖｜點 ⓘ 查看完整建案基本資料' : '滑鼠移至圓點檢視該筆建案、樓層、日期與價坪細節';
+        document.querySelectorAll('.grmode-btn').forEach(b => {
+          const act = b.dataset.grmode === mode;
+          b.classList.toggle('bg-[var(--primary)]', act);
+          b.classList.toggle('text-white', act);
+          b.classList.toggle('font-semibold', act);
+          b.classList.toggle('text-[var(--muted-foreground)]', !act);
+        });
+        if (state.view === 'geo') {
+          if (isTbl) renderGeoProjectTable();
+          else setTimeout(drawScatterPlot, 30);
+        }
+      }
+      document.querySelectorAll('.grmode-btn').forEach(b => b.addEventListener('click', () => setGeoRightMode(b.dataset.grmode)));
+
+      // Sortable headers
+      document.querySelectorAll('.geo-th').forEach(th => {
+        th.addEventListener('click', () => {
+          const key = th.dataset.gsort;
+          if (state.geoTblSort === key) state.geoTblDir = -state.geoTblDir;
+          else { state.geoTblSort = key; state.geoTblDir = (key === 'name' || key === 'builder' || key === 'area' || key === 'zoning') ? 1 : -1; }
+          renderGeoProjectTable();
+        });
+      });
+
+      // Live search
+      const searchInp = document.getElementById('geoTblSearch');
+      if (searchInp) {
+        searchInp.addEventListener('input', e => {
+          state.geoTblSearch = e.target.value;
+          renderGeoProjectTable();
+        });
+      }
+
+      // Export CSV
+      const csvBtn = document.getElementById('btnGeoTblCsv');
+      if (csvBtn) {
+        csvBtn.addEventListener('click', () => {
+          const list = buildGeoProjectRows();
+          const headers = ['排名','建案名稱','起造人','商圈','基地面積(坪)','使用分區','規劃(戶)','成交(戶)','房均價(萬)','車位均價(萬)','總銷(億)','房坪Avg(坪)','房車比','<交易期間','交易期間>'];
+          const rows = list.map((x, i) => [
+            i + 1, x.name, x.builder, x.area,
+            x.landArea != null ? x.landArea.toFixed(2) : '',
+            x.zoning,
+            x.totalUnits != null ? Math.round(x.totalUnits) : '',
+            x.n, x.uAvg.toFixed(2),
+            x.parkAvg != null ? Math.round(x.parkAvg) : '',
+            x.salesYi.toFixed(2), x.pAvg.toFixed(2),
+            x.parkRatio > 0 ? x.parkRatio.toFixed(2) : '0',
+            rocToWesternDate(x.minDt), rocToWesternDate(x.maxDt)
+          ]);
+          downloadCSV(`板橋建案統計資料_${state.yrMin}-${state.yrMax}.csv`, headers, rows);
+        });
+      }
+    })();
+
+
+    // ================= PROJECT BASIC INFO MODAL & HELPERS =================
+    function getProjectInfo(name) {
+      if (!name || !PROJECT_INFO) return null;
+      if (PROJECT_INFO[name]) return PROJECT_INFO[name];
+      const norm = String(name).trim();
+      if (PROJECT_INFO[norm]) return PROJECT_INFO[norm];
+      return null;
+    }
+
+    function openProjectModal(projName) {
+      const modal = document.getElementById('projectModal');
+      if (!modal) return;
+      const info = getProjectInfo(projName);
+      const pIdx = PROJECTS.findIndex(p => p[0] === projName);
+      const pMeta = pIdx >= 0 ? PROJECTS[pIdx] : null;
+      const areaName = pMeta ? (AREAS[pMeta[1]] || '板橋區') : '板橋區';
+      const rowsAll = ALL_ROWS.filter(r => !r.isCancel && (pIdx >= 0 ? r.projI === pIdx : PROJECTS[r.projI]?.[0] === projName));
+      const resRows = rowsAll.filter(r => r.isRes);
+      const calcRows = resRows.length ? resRows : rowsAll;
+      const soldAll = rowsAll.length;
+      const isBench = rowsAll.some(r => r.isBench);
+      const uAvg = calcRows.length ? calcRows.reduce((s, r) => s + r.unit, 0) / calcRows.length : 0;
+      const tAvg = calcRows.length ? calcRows.reduce((s, r) => s + r.tot, 0) / calcRows.length : 0;
+      const pAvg = calcRows.length ? calcRows.reduce((s, r) => s + r.houseArea, 0) / calcRows.length : 0;
+      const salesYi = rowsAll.reduce((s, r) => s + r.tot, 0) / 10000;
+      const minYm = rowsAll.length ? Math.min(...rowsAll.map(r => r.ym)) : null;
+      const maxYm = rowsAll.length ? Math.max(...rowsAll.map(r => r.ym)) : null;
+      const rate = (info && info.totalUnits > 0) ? (soldAll / info.totalUnits) * 100 : null;
+      const rateBarW = rate != null ? Math.min(100, rate) : 0;
+
+      document.getElementById('pmTitle').textContent = projName;
+      document.getElementById('pmAreaBadge').textContent = areaName;
+      document.getElementById('pmBenchBadge').classList.toggle('hidden', !isBench);
+      document.getElementById('pmSub').textContent = info
+        ? `${info.builder || '起造人未填'} ｜ ${info.street || (pMeta ? pMeta[4] : '')}`
+        : (pMeta ? `板橋區 ${pMeta[4] || ''}（尚無《建案基本資料》紀錄）` : '尚無《建案基本資料》紀錄');
+
+      const body = document.getElementById('pmBody');
+      body.innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-xl p-3">
+            <div class="text-[11px] text-[var(--muted-foreground)]">基地面積</div>
+            <div class="text-lg font-bold text-[var(--chart-6)] mt-0.5">${info && info.landArea ? fmt(info.landArea, 1) + ' 坪' : '—'}</div>
+            <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5">${info && info.zoning ? info.zoning : '使用分區未填'}</div>
+          </div>
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-xl p-3">
+            <div class="text-[11px] text-[var(--muted-foreground)]">實登去化率 (累計/總戶)</div>
+            <div class="text-lg font-bold text-[var(--chart-2)] mt-0.5">${rate != null ? fmt(rate, 1) + '%' : '—'}</div>
+            <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5">${soldAll.toLocaleString()} / ${info && info.totalUnits ? Math.round(info.totalUnits).toLocaleString() + ' 戶' : '—'}</div>
+            ${rate != null ? `<div class="mt-1.5 h-1.5 rounded-full bg-[var(--muted)] overflow-hidden"><div class="h-full rounded-full bg-[var(--chart-2)]" style="width:${rateBarW.toFixed(1)}%"></div></div>` : ''}
+          </div>
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-xl p-3">
+            <div class="text-[11px] text-[var(--muted-foreground)]">累計實登平均單價</div>
+            <div class="text-lg font-bold text-[var(--primary)] mt-0.5">${uAvg ? fmt(uAvg, 2) + ' 萬' : '—'}</div>
+            <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5">均總 ${tAvg ? fmt(tAvg, 0) + '萬' : '—'}｜均房坪 ${pAvg ? fmt(pAvg, 1) + '坪' : '—'}</div>
+          </div>
+          <div class="bg-[var(--background)] border border-[var(--border)] rounded-xl p-3">
+            <div class="text-[11px] text-[var(--muted-foreground)]">累計實登總銷</div>
+            <div class="text-lg font-bold text-[var(--chart-3)] mt-0.5">${salesYi ? fmt(salesYi, 2) + ' 億' : '—'}</div>
+            <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5">${minYm ? `${minYm}–${maxYm}` : '無揭露期間'}</div>
+          </div>
+        </div>
+
+        ${info ? `
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5 text-xs">
+          <div class="font-bold text-[var(--foreground)]">建築執照與開發基本檔案</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
+            <div><span class="text-[var(--muted-foreground)]">起造人（建商）：</span><span class="font-medium">${info.builder || '—'}</span></div>
+            <div><span class="text-[var(--muted-foreground)]">主要建材結構：</span><span class="font-medium">${info.structure || '—'}</span></div>
+            <div><span class="text-[var(--muted-foreground)]">使用分區：</span><span class="font-medium">${info.zoning || '—'}</span></div>
+            <div><span class="text-[var(--muted-foreground)]">主要用途：</span><span class="font-medium">${info.usage || '—'}</span></div>
+            <div><span class="text-[var(--muted-foreground)]">建造執照字號：</span><span class="font-mono font-medium">${info.permitNo || '—'}</span></div>
+            <div><span class="text-[var(--muted-foreground)]">建照核發日期：</span><span class="font-mono">${info.permitDate || '—'}</span></div>
+            <div><span class="text-[var(--muted-foreground)]">申報備查年／期間：</span><span class="font-mono">${info.reportYear ? Math.round(info.reportYear) + '年' : '—'} ${info.reportDate ? '(' + info.reportDate + ')' : ''}</span></div>
+            <div><span class="text-[var(--muted-foreground)]">銷售期間：</span><span class="font-mono">${info.salePeriod || '—'}</span></div>
+          </div>
+          <div class="border-t border-[var(--border)] pt-2">
+            <div class="text-[var(--muted-foreground)] mb-0.5">坐落街道：</div>
+            <div class="font-medium">${info.street || '—'}</div>
+          </div>
+          ${info.landParcel ? `
+          <div class="border-t border-[var(--border)] pt-2">
+            <div class="text-[var(--muted-foreground)] mb-0.5">坐落基地（地段地號）：</div>
+            <div class="text-[11px] leading-relaxed font-mono text-[var(--muted-foreground)] break-all">${info.landParcel}</div>
+          </div>` : ''}
+        </div>` : `
+        <div class="bg-[var(--background)] border border-[var(--border)] rounded-xl p-4 text-xs text-[var(--muted-foreground)]">
+          此建案尚未登錄於 Google Sheet《建案基本資料》工作表中。若日後補齊該列並點擊左側「立即同步 Google Sheet」，此處將自動顯示起造人、基地面積、總戶數去化率與建照資訊。
+        </div>`}
+      `;
+
+      const closeFn = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+      document.getElementById('btnCloseProjectModal').onclick = closeFn;
+      modal.onclick = e => { if (e.target === modal) closeFn(); };
+      document.getElementById('pmBtnFilter').onclick = () => {
+        closeFn();
+        if (pIdx >= 0) {
+          state.cfProjs.clear();
+          state.cfProjs.add(pIdx);
+          refresh();
+        }
+      };
+      document.getElementById('pmBtnTable').onclick = () => {
+        closeFn();
+        if (pIdx >= 0) {
+          state.cfProjs.clear();
+          state.cfProjs.add(pIdx);
+        }
+        switchView('table');
+      };
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        const pm = document.getElementById('projectModal');
+        if (pm && !pm.classList.contains('hidden')) { pm.classList.add('hidden'); pm.classList.remove('flex'); }
+      }
+    });
 
   </script>
 </body>
