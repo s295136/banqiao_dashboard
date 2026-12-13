@@ -217,6 +217,13 @@
     }
     body.geo-resizing { cursor: col-resize !important; user-select: none !important; }
     body.geo-resizing #osmMap, body.geo-resizing #scatterCanvas { pointer-events: none !important; }
+
+    /* Responsive fluid typography for fixed headers, panel titles & sticky table headers (>=14px, scales with viewport) */
+    .brand-title { font-size: clamp(16px, 1.3vw, 22px); line-height: 1.25; }
+    .header-kpi-label { font-size: clamp(14px, 0.96vw, 17px); line-height: 1.3; font-weight: 600; }
+    .header-kpi-val { font-size: clamp(20px, 1.65vw, 28px); line-height: 1.15; }
+    .panel-heading { font-size: clamp(15px, 1.15vw, 21px); line-height: 1.3; font-weight: 700; }
+    table thead th { font-size: clamp(14px, 0.98vw, 17px); line-height: 1.3; font-weight: 700; }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased h-[100dvh] overflow-hidden flex">
@@ -232,7 +239,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
             <span class="w-2.5 h-2.5 rounded-full bg-[var(--primary)] shrink-0"></span>
-            <span class="text-sm font-bold tracking-tight truncate">板橋房市 BI 戰情室</span>
+            <span class="brand-title font-bold tracking-tight truncate">板橋房市 BI 戰情室</span>
           </div>
           <button id="btnCloseSidebar" class="lg:hidden px-2 py-0.5 text-xs rounded border border-[var(--border)] text-[var(--muted-foreground)] cursor-pointer">✕</button>
         </div>
@@ -266,10 +273,11 @@
       <div class="space-y-2 pt-3 border-t border-[var(--card-border)]">
         <div class="px-1 text-xs font-semibold text-[var(--muted-foreground)]">全域資料範圍</div>
         <div class="grid grid-cols-2 gap-1">
-          <button data-yrpreset="all" class="yr-preset-btn pill-active text-xs py-1 rounded border cursor-pointer transition">全部 15 年</button>
+          <button data-yrpreset="all" class="yr-preset-btn pill-active col-span-2 text-xs py-1 rounded border cursor-pointer transition">全部 15 年</button>
           <button data-yrpreset="5y" class="yr-preset-btn pill-idle text-xs py-1 rounded border cursor-pointer transition">近 5 年</button>
           <button data-yrpreset="3y" class="yr-preset-btn pill-idle text-xs py-1 rounded border cursor-pointer transition">近 3 年</button>
-          <button data-yrpreset="115" class="yr-preset-btn pill-idle text-xs py-1 rounded border cursor-pointer transition">僅 115 年</button>
+          <button data-yrpreset="1y" class="yr-preset-btn pill-idle text-xs py-1 rounded border cursor-pointer transition" title="最新交易日起算近 12 個月">近 1 年</button>
+          <button data-yrpreset="thisYear" class="yr-preset-btn pill-idle text-xs py-1 rounded border cursor-pointer transition" title="僅計算當年度資料">僅今年</button>
         </div>
 
         <div class="space-y-1.5 pt-1 text-xs">
@@ -362,37 +370,37 @@
       <!-- KPI Strip (Responsive: 2 cols on phone, 3 on sm, 5 on lg+) -->
       <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-2.5">
         <div class="px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
-          <div class="text-xs text-[var(--muted-foreground)]">符合交易筆數</div>
+          <div class="header-kpi-label text-[var(--muted-foreground)] truncate">符合交易筆數</div>
           <div class="flex items-baseline gap-1.5 mt-0.5 tabular-nums">
-            <span id="kpiN" class="text-base font-bold">-</span>
+            <span id="kpiN" class="header-kpi-val font-bold">-</span>
             <span id="kpiNPct" class="text-xs text-[var(--muted-foreground)]">-</span>
           </div>
         </div>
         <div class="px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
-          <div class="text-xs text-[var(--muted-foreground)]">平均單價</div>
+          <div class="header-kpi-label text-[var(--muted-foreground)] truncate">平均單價</div>
           <div class="flex items-baseline gap-1.5 mt-0.5 tabular-nums">
-            <span id="kpiUnit" class="text-base font-bold text-[var(--primary)]">-</span>
+            <span id="kpiUnit" class="header-kpi-val font-bold text-[var(--primary)]">-</span>
             <span id="kpiUnitIqr" class="text-xs text-[var(--muted-foreground)] truncate">-</span>
           </div>
         </div>
         <div class="px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
-          <div class="text-xs text-[var(--muted-foreground)]">平均總價（含車）</div>
+          <div class="header-kpi-label text-[var(--muted-foreground)] truncate">平均總價（含車）</div>
           <div class="flex items-baseline gap-1.5 mt-0.5 tabular-nums">
-            <span id="kpiTot" class="text-base font-bold">-</span>
+            <span id="kpiTot" class="header-kpi-val font-bold">-</span>
             <span id="kpiHouseP" class="text-xs text-[var(--muted-foreground)] truncate">-</span>
           </div>
         </div>
         <div class="px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
-          <div class="text-xs text-[var(--muted-foreground)]">平均房屋坪數（不含車位）</div>
+          <div class="header-kpi-label text-[var(--muted-foreground)] truncate">平均房屋坪數（不含車位）</div>
           <div class="flex items-baseline gap-1.5 mt-0.5 tabular-nums">
-            <span id="kpiPing" class="text-base font-bold">-</span>
+            <span id="kpiPing" class="header-kpi-val font-bold">-</span>
             <span id="kpiMainR" class="text-xs text-[var(--muted-foreground)] truncate">-</span>
           </div>
         </div>
         <div class="col-span-2 sm:col-span-1 px-3 py-1.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
-          <div class="text-xs text-[var(--muted-foreground)]">平均車位單價</div>
+          <div class="header-kpi-label text-[var(--muted-foreground)] truncate">平均車位單價</div>
           <div class="flex items-baseline gap-1.5 mt-0.5 tabular-nums">
-            <span id="kpiPark" class="text-base font-bold">-</span>
+            <span id="kpiPark" class="header-kpi-val font-bold">-</span>
             <span id="kpiProjN" class="text-xs text-[var(--muted-foreground)] truncate">-</span>
           </div>
         </div>
@@ -416,7 +424,7 @@
           <div class="col-span-12 lg:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-[260px] lg:min-h-0">
             <div class="flex items-center justify-between gap-2 pb-1.5 shrink-0">
               <div>
-                <h2 class="text-xs font-bold">15 商圈平均單價與四分位（點擊商圈即時交叉篩選）</h2>
+                <h2 class="panel-heading">15 商圈平均單價與四分位（點擊商圈即時交叉篩選）</h2>
               </div>
               <select id="ovAreaSort" class="text-xs px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)]">
                 <option value="unit">依單價高→低</option>
@@ -430,7 +438,7 @@
           <!-- Panel B: 101-115 Yearly Price & Volume Dual Chart (Click Year to Cross-Filter) -->
           <div class="col-span-12 lg:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-[260px] lg:min-h-0">
             <div class="flex items-center justify-between gap-2 pb-1.5 shrink-0">
-              <h2 class="text-xs font-bold">歷年成交量（柱）× 平均單價（線）（點擊年度交叉篩選）</h2>
+              <h2 class="panel-heading">歷年成交量（柱）× 平均單價（線）（點擊年度交叉篩選）</h2>
               <select id="ovTimeMode" class="text-xs px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)]">
                 <option value="year">按年度 (101–115)</option>
                 <option value="event">按政策事件階段</option>
@@ -442,7 +450,7 @@
           <!-- Panel C: Multi-Dimension Breakdown (Room / Floor / Price Band / Event) -->
           <div class="col-span-12 lg:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-[240px] lg:min-h-0">
             <div class="flex items-center justify-between gap-2 pb-2 shrink-0">
-              <h2 class="text-xs font-bold">結構分佈（點擊長條交叉篩選）</h2>
+              <h2 class="panel-heading">結構分佈（點擊長條交叉篩選）</h2>
               <div class="flex items-center gap-1 text-xs">
                 <button data-ovdim="room" class="ov-dim-btn pill-active px-2 py-0.5 rounded border cursor-pointer">房型</button>
                 <button data-ovdim="floor" class="ov-dim-btn pill-idle px-2 py-0.5 rounded border cursor-pointer">樓層</button>
@@ -456,7 +464,7 @@
           <!-- Panel D: Top Projects Interactive Leaderboard (Click Project to Cross-Filter) -->
           <div class="col-span-12 lg:col-span-7 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-[300px] lg:min-h-0">
             <div class="flex items-center justify-between gap-2 pb-1.5 shrink-0">
-              <h2 class="text-xs font-bold">熱門建案即時排行（點擊建案交叉篩選全站）</h2>
+              <h2 class="panel-heading">熱門建案即時排行（點擊建案交叉篩選全站）</h2>
               <div class="flex items-center gap-1.5">
                 <input id="ovProjSearch" type="text" placeholder="快篩案名..." class="text-xs px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] w-28" />
                 <select id="ovProjSort" class="text-xs px-2 py-0.5 rounded bg-[var(--background)] border border-[var(--border)]">
@@ -517,8 +525,8 @@
           <div id="geoLeftPane" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-[340px] lg:min-h-0">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2 shrink-0">
               <div class="min-w-0">
-                <h2 class="text-xs font-bold">OpenStreetMap 建案座標熱度地圖（大小＝成交量、色階＝單價）</h2>
-                <div class="text-xs text-[var(--muted-foreground)]">點擊任意「里界內」彈出該里完整人口與所得視窗；點擊建案泡泡立即交叉篩選全站</div>
+                <h2 class="panel-heading">OpenStreetMap 建案座標熱度地圖（大小＝成交量、色階＝單價）</h2>
+                <div class="text-xs text-[var(--muted-foreground)]">開啟「126里界」點擊里界看單里資料；取消「126里界」點擊生活圈看該圈彙整與各里排名</div>
               </div>
               <div class="flex flex-wrap items-center gap-1.5 shrink-0 text-xs">
                 <label class="inline-flex items-center gap-1 px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] cursor-pointer select-none">
@@ -540,8 +548,8 @@
                   <option value="colPct">主題：大專以上學歷%</option>
                 </select>
                 <select id="osmBaseLayer" class="px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)]">
-                  <option value="dark" selected>OSM 深色</option>
-                  <option value="osm">OSM 街道</option>
+                  <option value="osm" selected>OSM 街道</option>
+                  <option value="dark">OSM 深色</option>
                   <option value="light">OSM 淺色</option>
                 </select>
                 <button id="btnMapReset" class="px-2 py-1 rounded border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">聚焦</button>
@@ -562,7 +570,7 @@
           <div id="geoRightPane" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col min-h-[300px] lg:min-h-0">
             <div class="flex flex-wrap items-start justify-between gap-2 pb-2 shrink-0">
               <div class="min-w-0">
-                <h2 id="geoRightTitle" class="text-xs font-bold">建案統計資料（依目前篩選即時彙整）</h2>
+                <h2 id="geoRightTitle" class="panel-heading">建案統計資料（依目前篩選即時彙整）</h2>
                 <div id="geoRightSub" class="text-xs text-[var(--muted-foreground)]">點擊欄位標題排序｜點列交叉篩選並聚焦地圖｜點 ⓘ 查看完整建案基本資料</div>
               </div>
               <div class="inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5 text-xs shrink-0">
@@ -832,6 +840,46 @@
     let ALL_ROWS = [];
     let ALL_YEARS = [];
     let CURRENT_MAX_YR = 115;
+    let CURRENT_MAX_YMD = 1151031;
+
+    function getCurrentRocYear() {
+      const calYr = new Date().getFullYear() - 1911;
+      return ALL_YEARS.includes(calYr) ? calYr : (CURRENT_MAX_YR || calYr);
+    }
+
+    function applyYearPreset(preset) {
+      const mx = CURRENT_MAX_YR || (new Date().getFullYear() - 1911);
+      state.yrPreset = preset || 'all';
+      if (state.yrPreset === 'all') {
+        state.yrMin = ALL_YEARS[0] || 101;
+        state.yrMax = mx;
+        state.ymdMin = null;
+        state.ymdMax = null;
+      } else if (state.yrPreset === '5y') {
+        state.yrMin = mx - 4;
+        state.yrMax = mx;
+        state.ymdMin = null;
+        state.ymdMax = null;
+      } else if (state.yrPreset === '3y') {
+        state.yrMin = mx - 2;
+        state.yrMax = mx;
+        state.ymdMin = null;
+        state.ymdMax = null;
+      } else if (state.yrPreset === '1y') {
+        const maxYmd = CURRENT_MAX_YMD || (mx * 10000 + 1231);
+        state.ymdMax = maxYmd;
+        state.ymdMin = maxYmd - 10000;
+        state.yrMin = Math.floor(state.ymdMin / 10000);
+        state.yrMax = Math.floor(state.ymdMax / 10000);
+      } else {
+        // 'thisYear': 當年度資料（隨年份自動推進）
+        const curYr = getCurrentRocYear();
+        state.yrMin = curYr;
+        state.yrMax = curYr;
+        state.ymdMin = null;
+        state.ymdMax = null;
+      }
+    }
 
     // Helper bucket labels
     const PRICE_BANDS = ['<1000萬', '1000-1500萬', '1500-2000萬', '2000-2500萬', '2500-3500萬', '3500-5000萬', '5000萬+'];
@@ -890,14 +938,23 @@
       const minYr = ALL_YEARS[0] || 101;
       const maxYr = ALL_YEARS[ALL_YEARS.length - 1] || 115;
       CURRENT_MAX_YR = maxYr;
+      let maxYmd = 0;
+      for (let i = 0; i < ALL_ROWS.length; i++) {
+        if (ALL_ROWS[i].ymd > maxYmd) maxYmd = ALL_ROWS[i].ymd;
+      }
+      CURRENT_MAX_YMD = maxYmd || (maxYr * 10000 + 1231);
 
       const bs = document.getElementById('brandStats');
       if (bs) bs.textContent = `${minYr}–${maxYr}年・${ALL_ROWS.length.toLocaleString()} 筆・${PROJECTS.length} 案`;
+      const btnAllYr = document.querySelector('.yr-preset-btn[data-yrpreset="all"]');
+      if (btnAllYr) btnAllYr.textContent = `全部 ${maxYr - minYr + 1} 年`;
+      const btnThisYr = document.querySelector('.yr-preset-btn[data-yrpreset="thisYear"]');
+      if (btnThisYr) btnThisYr.title = `僅計算當年度（${getCurrentRocYear()}年）資料`;
 
       if (isHotSwap && typeof state !== 'undefined') {
         // Clear index-based cross-filters safely in case area/project indices shifted
         [state.cfAreas, state.cfEvents, state.cfProjs].forEach(s => s.clear());
-        if (state.yrMax < maxYr && state.yrMin === 101) state.yrMax = maxYr;
+        applyYearPreset(state.yrPreset || 'all');
         refresh();
       }
       return true;
@@ -914,7 +971,9 @@
       peerNtpcSearch: '',
       peerHistAgency: 'ALL',
       // Scope
-      yrMin: 101, yrMax: 115,
+      yrPreset: 'all',
+      yrMin: ALL_YEARS[0] || 101, yrMax: CURRENT_MAX_YR || 115,
+      ymdMin: null, ymdMax: null,
       resOnly: true,
       noCancel: true,
       benchOnly: false,
@@ -973,6 +1032,8 @@
       for (let i = 0; i < ALL_ROWS.length; i++) {
         const r = ALL_ROWS[i];
         if (r.yr < state.yrMin || r.yr > state.yrMax) continue;
+        if (state.ymdMin != null && r.ymd < state.ymdMin) continue;
+        if (state.ymdMax != null && r.ymd > state.ymdMax) continue;
         if (state.resOnly && !r.isRes) continue;
         if (state.noCancel && r.isCancel) continue;
         if (state.benchOnly && !r.isBench) continue;
@@ -1525,7 +1586,7 @@
           </div>
           <div class="space-y-2 text-xs leading-relaxed text-[var(--muted-foreground)]">
             <p><strong class="text-[var(--foreground)]">大基地與品牌建商定價效應：</strong>在板橋預售市場中，標記為「指標個案」的大規模或品牌建案（如遠揚之森系列、江翠核心大型開發案等）不僅具備顯著單價溢價，在限貸量縮期也呈現更強的抗跌與領漲動能。</p>
-            <p><strong class="text-[var(--foreground)]">建議交叉測試：</strong>使用左側「近 3 年」或「僅 115 年」搭配點擊右側指標建案，可即時比對該指標案與同商圈一般建案的價差。</p>
+            <p><strong class="text-[var(--foreground)]">建議交叉測試：</strong>使用左側「近 3 年」、「近 1 年」或「僅今年」搭配點擊右側指標建案，可即時比對該指標案與同商圈一般建案的價差。</p>
           </div>`;
 
         // Top benchmark projects
@@ -1629,7 +1690,8 @@
 
       } else if (chap === 5) {
         // 解約情形監測 (ignore noCancel toggle inside this analysis so user can ALWAYS see cancellation stats!)
-        const cancels = ALL_ROWS.filter(r => r.isCancel && r.yr >= state.yrMin && r.yr <= state.yrMax);
+        const inScope = r => r.yr >= state.yrMin && r.yr <= state.yrMax && (state.ymdMin == null || r.ymd >= state.ymdMin) && (state.ymdMax == null || r.ymd <= state.ymdMax);
+        const cancels = ALL_ROWS.filter(r => r.isCancel && inScope(r));
         const byArea = new Map();
         const byYr = new Map();
         cancels.forEach(r => {
@@ -1651,7 +1713,7 @@
             </div>
             <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
               <div class="text-[var(--muted-foreground)]">解約佔總體比例</div>
-              <div class="text-base font-bold mt-0.5">${fmt(cancels.length / Math.max(1, ALL_ROWS.filter(r=>r.yr>=state.yrMin && r.yr<=state.yrMax).length) * 100, 2)}%</div>
+              <div class="text-base font-bold mt-0.5">${fmt(cancels.length / Math.max(1, ALL_ROWS.filter(inScope).length) * 100, 2)}%</div>
             </div>
           </div>
           <div class="space-y-2 text-xs leading-relaxed text-[var(--muted-foreground)]">
@@ -1726,7 +1788,7 @@
             </div>
           </div>
           <div class="text-xs text-[var(--muted-foreground)] leading-relaxed">
-            <strong>建議操作：</strong>搭配左側年度切片切換為「近 3 年」或「僅 115 年」，即可獲得貼近當前最新市況的精準落點推薦！點擊右側推薦卡片可直接套用至全站交叉篩選。
+            <strong>建議操作：</strong>搭配左側年度切片切換為「近 3 年」、「近 1 年」或「僅今年」，即可獲得貼近當前最新市況的精準落點推薦！點擊右側推薦卡片可直接套用至全站交叉篩選。
           </div>`;
 
         document.getElementById('recBudgetSlider').oninput = e => { state.recBudget = +e.target.value; renderReport(); };
@@ -1760,7 +1822,7 @@
     let osmVillageLayer = null;
     let osmLabelLayer = null;
     let osmMarkerLayer = null;
-    let osmBaseStyle = 'dark';
+    let osmBaseStyle = 'osm';
     let osmPolyMode = 'green';
     let osmShowCircles = true;
     let osmShowVillages = true;
@@ -1969,11 +2031,11 @@
       const list = computeProjStatsList();
 
       thead.innerHTML = `<tr>
-        <th class="py-2 pl-2.5 pr-1.5 text-right whitespace-nowrap sticky left-0 z-30 bg-[var(--card)] w-9">#</th>
+        <th class="py-2 pl-2.5 pr-1.5 text-right whitespace-nowrap sticky left-0 z-30 bg-[var(--card)] w-[2.8rem] min-w-[2.8rem]">#</th>
         ${PROJ_STATS_COLS.map(c => {
           const active = state.projStatsSortKey === c.key;
           const arrow = active ? (state.projStatsSortDir === 'desc' ? ' ▼' : ' ▲') : '';
-          const stickyCls = c.sticky ? 'sticky left-9 z-30 bg-[var(--card)] border-r border-[var(--border)]/60' : '';
+          const stickyCls = c.sticky ? 'sticky left-[2.8rem] z-30 bg-[var(--card)] border-r border-[var(--border)]/60' : '';
           const alignCls = c.align === 'right' ? 'text-right' : 'text-left';
           return `<th data-psort="${c.key}" class="ps-th py-2 px-2 ${alignCls} whitespace-nowrap cursor-pointer hover:text-[var(--foreground)] ${active ? 'text-[var(--foreground)] font-bold' : 'font-semibold'} ${stickyCls}">${escHtml(c.label)}${arrow}</th>`;
         }).join('')}
@@ -2016,8 +2078,8 @@
         const pkRatioStr = x.parkRatio === 0 ? '0' : (Number.isInteger(x.parkRatio) ? String(x.parkRatio) : x.parkRatio.toFixed(2));
 
         return `<tr class="ps-row group cursor-pointer transition-colors ${rowBg} ${topCol}" data-pi="${x.pi}">
-          <td class="py-2 pl-2.5 pr-1.5 text-right whitespace-nowrap sticky left-0 z-10 ${stickyBg} ${isTop3 ? 'text-[var(--error)]' : 'text-[var(--muted-foreground)]'}">${idx + 1}.</td>
-          <td class="py-2 px-2 whitespace-nowrap sticky left-9 z-10 border-r border-[var(--border)]/60 ${stickyBg}">
+          <td class="py-2 pl-2.5 pr-1.5 text-right whitespace-nowrap sticky left-0 z-10 w-[2.8rem] min-w-[2.8rem] ${stickyBg} ${isTop3 ? 'text-[var(--error)]' : 'text-[var(--muted-foreground)]'}">${idx + 1}.</td>
+          <td class="py-2 px-2 whitespace-nowrap sticky left-[2.8rem] z-10 border-r border-[var(--border)]/60 ${stickyBg}">
             <div class="inline-flex items-center gap-1">
               ${x.isBench ? '<span class="text-[var(--warning)]" title="指標個案">★</span>' : ''}
               <span class="font-semibold ${isTop3 ? 'text-[var(--error)]' : 'text-[var(--foreground)]'}">${escHtml(x.name)}</span>
@@ -2402,14 +2464,19 @@
                  <div class="tabular-nums">平均總價：<b>${fmt(st.tAvg,0)} 萬</b>｜平均房屋坪：<b>${fmt(st.pAvg,1)} 坪</b></div>`
               : `<div style="opacity:0.65">目前篩選範圍無房價交易資料</div>`}
             ${buildDemoTooltipBlock(adm)}
-            <div style="opacity:0.65;font-size:11px;margin-top:4px;">點擊生活圈可即時交叉篩選全站</div>
+            <div style="color:#38bdf8;font-size:11px;margin-top:4px;font-weight:600;">${!osmShowVillages ? '點擊此生活圈開啟完整統計與各里排名視窗 →' : '點擊生活圈可即時交叉篩選全站'}</div>
           `, { className: 'osm-tip', sticky: true });
 
           poly.on('mouseover', () => poly.setStyle({ weight: sel ? 3.5 : 2.8, fillOpacity: Math.min(0.55, fillOp + 0.14) }));
           poly.on('mouseout', () => poly.setStyle({ weight: sel ? 3 : (hasData || dMeta ? 2 : 1), fillOpacity: fillOp }));
-          if (ai >= 0) {
-            poly.on('click', () => toggleSet(state.cfAreas, ai));
-          }
+          poly.on('click', (ev) => {
+            L.DomEvent.stopPropagation(ev);
+            if (!osmShowVillages) {
+              openCircleModal(aName);
+            } else if (ai >= 0) {
+              toggleSet(state.cfAreas, ai);
+            }
+          });
           poly.addTo(osmCircleLayer);
 
           if (hasData || (dMeta && adm)) {
@@ -3023,11 +3090,7 @@
       b.onclick = () => {
         const p = b.dataset.yrpreset;
         state.cfYears.clear();
-        const mx = CURRENT_MAX_YR || 115;
-        if (p === 'all') { state.yrMin = ALL_YEARS[0] || 101; state.yrMax = mx; }
-        else if (p === '5y') { state.yrMin = mx - 4; state.yrMax = mx; }
-        else if (p === '3y') { state.yrMin = mx - 2; state.yrMax = mx; }
-        else { state.yrMin = mx; state.yrMax = mx; }
+        applyYearPreset(p);
         document.querySelectorAll('.yr-preset-btn').forEach(x => {
           x.classList.toggle('pill-active', x === b);
           x.classList.toggle('pill-idle', x !== b);
@@ -3055,7 +3118,7 @@
 
     document.getElementById('btnResetFilters').onclick = () => {
       [state.cfAreas, state.cfYears, state.cfRooms, state.cfFloors, state.cfEvents, state.cfProjs, state.cfPriceBands, state.cfPingBands, state.cfTypes].forEach(s => s.clear());
-      state.yrMin = 101; state.yrMax = 115;
+      applyYearPreset('all');
       state.resOnly = true; state.noCancel = true; state.benchOnly = false;
       state.minTot = state.maxTot = state.minUnit = state.maxUnit = state.minPing = state.maxPing = null;
       ['inMinTot','inMaxTot','inMinUnit','inMaxUnit','inMinPing','inMaxPing'].forEach(id => document.getElementById(id).value = '');
@@ -3437,6 +3500,7 @@
           ${siblings.length > 12 ? `<span class="text-[var(--muted-foreground)]">…共${siblings.length}里</span>` : ''}
         </div>
         <div class="flex items-center gap-2 shrink-0">
+          <button id="btnVmBackCircle" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer">← ${aName}生活圈總覽</button>
           ${ai >= 0 ? `<button id="btnVmFilterArea" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer font-medium">交叉篩選「${aName}」</button>` : ''}
         </div>
       `;
@@ -3453,12 +3517,288 @@
       document.getElementById('vmFooter').querySelectorAll('.vm-sib-btn').forEach(b => {
         b.onclick = () => openVillageModal(b.dataset.sv, aName, null);
       });
+      const btnBackC = document.getElementById('btnVmBackCircle');
+      if (btnBackC) btnBackC.onclick = () => openCircleModal(aName);
       const btnFA = document.getElementById('btnVmFilterArea');
       if (btnFA) btnFA.onclick = () => { closeVillageModal(); toggleSet(state.cfAreas, ai); };
 
       modal.classList.remove('hidden');
       modal.classList.add('flex');
       drawGeoMap();
+    }
+
+    // ================= LIVING CIRCLE DETAIL MODAL (取消126里界時點擊生活圈彈出) =================
+    let circleModalSortBy = 'incAvg';
+    function openCircleModal(aName, sortBy) {
+      const modal = document.getElementById('villageModal');
+      if (!modal || typeof BANQIAO_DEMO === 'undefined' || typeof BANQIAO_GEO === 'undefined') return;
+      const circleObj = BANQIAO_GEO.circles && BANQIAO_GEO.circles[aName];
+      const adm = BANQIAO_DEMO.areas && BANQIAO_DEMO.areas[aName];
+      if (!circleObj || !adm) return;
+      if (sortBy) circleModalSortBy = sortBy;
+
+      activeModalVillage = null;
+      const bm = computeBanqiaoBenchmarks();
+      const allCircles = Object.entries(BANQIAO_DEMO.areas || {}).filter(([k, v]) => v && v.pop > 0);
+      const totalC = allCircles.length || 14;
+      const circleRankOf = (key, desc = true) => {
+        const sorted = allCircles.slice().sort((a, b) => desc ? ((b[1][key] ?? -999999) - (a[1][key] ?? -999999)) : ((a[1][key] ?? 999999) - (b[1][key] ?? 999999)));
+        return sorted.findIndex(([n]) => n === aName) + 1;
+      };
+
+      const rInc = circleRankOf('incAvg', true);
+      const rPop = circleRankOf('pop', true);
+      const rGrow = circleRankOf('g5y', true);
+      const rCol = circleRankOf('colPct', true);
+      const rYoung = circleRankOf('p65', false);
+      const prInc = calcPr(rInc, totalC);
+      const prGrow = calcPr(rGrow, totalC);
+      const prCol = calcPr(rCol, totalC);
+
+      const vNames = circleObj.villages || [];
+      const rcAll = getIncomeRankCache();
+      const bqTotalV = rcAll.bqTotal || (bm ? bm.totalVillages : 126);
+
+      // Build complete village ranking table within this living circle
+      const vList = vNames.map(vn => {
+        const vd = BANQIAO_DEMO.villages[vn];
+        if (!vd) return null;
+        const vr = rcAll.areaMap[vn] || {};
+        return {
+          vName: vn,
+          pop: vd.pop || 0,
+          hh: vd.hh || 0,
+          g5y: vd.g5y || 0,
+          colPct: vd.colPct || 0,
+          p65: vd.p65 || 0,
+          incAvg: vd.incAvg || 0,
+          incMed: vd.incMed || 0,
+          bqIncRank: vr.bqRank || (bm ? bm.rankOf(vn, 'incAvg', true) : 0),
+          bqPopRank: bm ? bm.rankOf(vn, 'pop', true) : 0,
+          bqGrowRank: bm ? bm.rankOf(vn, 'g5y', true) : 0,
+          bqColRank: bm ? bm.rankOf(vn, 'colPct', true) : 0
+        };
+      }).filter(Boolean);
+
+      const sortMetaMap = {
+        incAvg: { label: '平均所得', bqKey: 'bqIncRank' },
+        pop:    { label: '常住人口', bqKey: 'bqPopRank' },
+        g5y:    { label: '5年成長',  bqKey: 'bqGrowRank' },
+        colPct: { label: '大專學歷', bqKey: 'bqColRank' }
+      };
+      const curSort = sortMetaMap[circleModalSortBy] ? circleModalSortBy : 'incAvg';
+      vList.sort((a, b) => (b[curSort] - a[curSort]) || (b.incAvg - a.incAvg));
+
+      // 3-stage age composition
+      const p65 = adm.p65 || 0;
+      const p0_14 = adm.aging > 0 ? Math.min(40, Math.round((p65 / (adm.aging / 100)) * 10) / 10) : 0;
+      const p15_64 = Math.max(0, Math.round((100 - p65 - p0_14) * 10) / 10);
+
+      // Real estate projects in this living circle (from current FILTERED rows)
+      const areaRows = FILTERED.filter(r => AREAS[r.areaI] === aName);
+      const projMap = new Map();
+      areaRows.forEach(r => {
+        if (!projMap.has(r.projI)) projMap.set(r.projI, []);
+        projMap.get(r.projI).push(r);
+      });
+      const inProjList = Array.from(projMap.entries()).map(([pi, rows]) => ({
+        pi, name: PROJECTS[pi][0], n: rows.length,
+        uAvg: quickStats(rows.map(x => x.unit)).mean,
+        tAvg: quickStats(rows.map(x => x.tot)).mean,
+        pAvg: quickStats(rows.map(x => x.houseArea)).mean,
+        isBench: rows.some(x => x.isBench)
+      })).sort((a, b) => b.n - a.n);
+
+      // Header
+      document.getElementById('vmTitle').textContent = `新北市板橋區 ${aName}生活圈`;
+      document.getElementById('vmAreaBadge').textContent = `包含 ${vList.length} 個行政里`;
+      document.getElementById('vmCode').textContent = bm && bm.bqPop ? `佔全板橋人口 ${fmt(adm.pop / bm.bqPop * 100, 1)}%` : '';
+      document.getElementById('vmRanks').innerHTML = `
+        <span class="px-2 py-0.5 rounded bg-[var(--warning)]/15 text-[var(--warning)] border border-[var(--warning)]/40 tabular-nums font-medium">所得：板橋 第 <b>${rInc}</b> / ${totalC} 圈（PR <b>${prInc}</b>）</span>
+        <span class="px-2 py-0.5 rounded bg-[var(--secondary)] tabular-nums">人口第 <b>${rPop}</b> / ${totalC} 圈</span>
+        <span class="px-2 py-0.5 rounded bg-[var(--secondary)] tabular-nums">成長第 <b>${rGrow}</b> / ${totalC}（PR <b>${prGrow}</b>）</span>
+        <span class="px-2 py-0.5 rounded bg-[var(--secondary)] tabular-nums">學歷第 <b>${rCol}</b> / ${totalC}（PR <b>${prCol}</b>）</span>
+      `;
+
+      const pctBar = (label, valTxt, rank, total, color) => {
+        const pct = Math.max(6, Math.round(((total - rank + 1) / total) * 100));
+        const pr = calcPr(rank, total);
+        return `
+          <div class="space-y-1 text-xs">
+            <div class="flex justify-between tabular-nums">
+              <span class="text-[var(--muted-foreground)]">${label}</span>
+              <span><b>${valTxt}</b> <span class="text-[var(--muted-foreground)]">（PR <b class="text-[var(--foreground)]">${pr}</b>・全板橋 ${total} 圈第${rank}名）</span></span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
+              <div class="h-full rounded-full" style="width:${pct}%; background:${color}"></div>
+            </div>
+          </div>`;
+      };
+
+      const g5Col = adm.g5y >= 0 ? 'var(--success)' : 'var(--error)';
+      const migCol = adm.mig1y >= 0 ? 'var(--success)' : 'var(--error)';
+      const bqRankKey = sortMetaMap[curSort].bqKey;
+
+      document.getElementById('vmBody').innerHTML = `
+        <!-- 4 Core KPI Cards (Living Circle Aggregated) -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs tabular-nums">
+          <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+            <div class="text-[var(--muted-foreground)]">生活圈常住人口 (115/11)</div>
+            <div class="text-lg font-bold mt-0.5">${adm.pop.toLocaleString()} <span class="text-xs font-normal">人</span></div>
+            <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5">${adm.hh.toLocaleString()} 戶・${fmt(adm.pph,2)} 人/戶・共 ${vList.length} 里</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--warning)]/45">
+            <div class="text-[var(--muted-foreground)]">平均所得 (113年)</div>
+            <div class="text-lg font-bold mt-0.5 text-[var(--warning)]">${fmt(adm.incAvg,1)} <span class="text-xs font-normal">萬/戶</span></div>
+            <div class="text-[11px] font-semibold mt-0.5">板橋 第 ${rInc}/${totalC} 圈・PR ${prInc}</div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">申報 ${adm.taxUnits.toLocaleString()} 戶</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+            <div class="text-[var(--muted-foreground)]">5年成長 / 淨遷徙</div>
+            <div class="text-lg font-bold mt-0.5" style="color:${g5Col}">${adm.g5y >= 0 ? '+' : ''}${fmt(adm.g5y,1)}%</div>
+            <div class="text-[11px] mt-0.5">近1年遷徙 <b style="color:${migCol}">${adm.mig1y >= 0 ? '+' : ''}${adm.mig1y}</b>｜自然 ${adm.nat1y >= 0 ? '+' : ''}${adm.nat1y}</div>
+          </div>
+          <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--card-border)]">
+            <div class="text-[var(--muted-foreground)]">高齡化 / 大專學歷</div>
+            <div class="text-lg font-bold mt-0.5 text-[var(--primary)]">${fmt(adm.colPct,1)}% <span class="text-xs font-normal">大專+</span></div>
+            <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5">65+佔 ${fmt(p65,1)}%・老化 ${fmt(adm.aging,1)}</div>
+          </div>
+        </div>
+
+        <!-- 3-Stage Age Structure Bar -->
+        <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-bold">生活圈三階段年齡結構與扶養指標</span>
+            <span class="text-[var(--muted-foreground)] tabular-nums">扶養比 <b>${fmt(adm.dep,1)}%</b>｜20–39歲核心購屋族 <b>${fmt(adm.p2039,1)}%</b></span>
+          </div>
+          <div class="w-full h-3.5 rounded-full overflow-hidden flex bg-[var(--secondary)]">
+            <div style="width:${p0_14}%; background:var(--chart-2)" title="0-14歲 ${p0_14}%"></div>
+            <div style="width:${p15_64}%; background:var(--chart-1)" title="15-64歲 ${p15_64}%"></div>
+            <div style="width:${p65}%; background:var(--chart-5)" title="65歲+ ${p65}%"></div>
+          </div>
+          <div class="flex flex-wrap justify-between gap-2 tabular-nums">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:var(--chart-2)"></span>0–14歲幼年 <b>${fmt(p0_14,1)}%</b></span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:var(--chart-1)"></span>15–64歲青壯年 <b>${fmt(p15_64,1)}%</b></span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:var(--chart-5)"></span>65歲+高齡 <b>${fmt(p65,1)}%</b>（板橋里均 ${fmt(bm.bqP65,1)}%）</span>
+          </div>
+        </div>
+
+        <!-- Relative Ranking Bars across Banqiao Living Circles -->
+        <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] space-y-2.5">
+          <div class="text-xs font-bold">板橋 ${totalC} 生活圈相對競爭力定位</div>
+          ${pctBar('綜合所得水準（板橋均 ' + fmt(bm.bqIncAvg,1) + ' 萬）', fmt(adm.incAvg,1) + ' 萬/戶', rInc, totalC, 'var(--chart-3)')}
+          ${pctBar('15歲+大專學歷（板橋里均 ' + fmt(bm.bqColPct,1) + '%）', fmt(adm.colPct,1) + '%', rCol, totalC, 'var(--chart-1)')}
+          ${pctBar('近5年人口成長（板橋里均 ' + fmt(bm.bqG5y,1) + '%）', (adm.g5y >= 0 ? '+' : '') + fmt(adm.g5y,1) + '%', rGrow, totalC, 'var(--chart-2)')}
+          ${pctBar('人口年輕化（65歲+越低排名越前）', fmt(p65,1) + '% 高齡', rYoung, totalC, 'var(--chart-6)')}
+        </div>
+
+        <!-- Complete Village Ranking Table inside this Living Circle -->
+        <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] space-y-2 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-bold">「${aName}」生活圈內各里排名（共 ${vList.length} 里・點擊里名檢視單里詳情）</span>
+            <div class="inline-flex items-center gap-1 text-[11px]">
+              ${Object.entries(sortMetaMap).map(([sk, sm]) => `
+                <button type="button" class="cm-sort-btn px-2 py-0.5 rounded border cursor-pointer ${curSort === sk ? 'pill-active' : 'pill-idle'}" data-sk="${sk}">依${sm.label}</button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="max-h-56 overflow-auto thin-scroll">
+            <table class="w-full text-xs text-left border-collapse tabular-nums">
+              <thead class="sticky top-0 bg-[var(--background)] border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <tr>
+                  <th class="py-1.5 pr-2 whitespace-nowrap">圈內排名</th>
+                  <th class="py-1.5 px-2 whitespace-nowrap">里名</th>
+                  <th class="py-1.5 px-2 text-right whitespace-nowrap">常住人口</th>
+                  <th class="py-1.5 px-2 text-right whitespace-nowrap">5年成長</th>
+                  <th class="py-1.5 px-2 text-right whitespace-nowrap">大專%</th>
+                  <th class="py-1.5 px-2 text-right whitespace-nowrap">平均所得</th>
+                  <th class="py-1.5 px-2 text-right whitespace-nowrap">所得中位</th>
+                  <th class="py-1.5 pl-2 text-right whitespace-nowrap">板橋排名 (${bqTotalV}里 / PR)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--card-border)]">
+                ${vList.map((item, idx) => {
+                  const bqR = item[bqRankKey] || item.bqIncRank;
+                  const gCol = item.g5y >= 0 ? 'text-[var(--success)]' : 'text-[var(--error)]';
+                  return `
+                    <tr class="cm-v-row cursor-pointer hover:bg-[var(--secondary)]/50" data-vn="${item.vName}">
+                      <td class="py-1.5 pr-2 whitespace-nowrap font-medium">第 <b>${idx + 1}</b> / ${vList.length} 名</td>
+                      <td class="py-1.5 px-2 whitespace-nowrap font-semibold text-[var(--link)]">${item.vName}</td>
+                      <td class="py-1.5 px-2 text-right whitespace-nowrap">${item.pop.toLocaleString()} 人</td>
+                      <td class="py-1.5 px-2 text-right whitespace-nowrap ${gCol}">${item.g5y >= 0 ? '+' : ''}${fmt(item.g5y,1)}%</td>
+                      <td class="py-1.5 px-2 text-right whitespace-nowrap">${fmt(item.colPct,1)}%</td>
+                      <td class="py-1.5 px-2 text-right whitespace-nowrap font-semibold text-[var(--warning)]">${fmt(item.incAvg,1)} 萬</td>
+                      <td class="py-1.5 px-2 text-right whitespace-nowrap text-[var(--muted-foreground)]">${fmt(item.incMed,1)} 萬</td>
+                      <td class="py-1.5 pl-2 text-right whitespace-nowrap">第 <b>${bqR}</b> / ${bqTotalV} 里 <span class="text-[var(--muted-foreground)]">(PR ${calcPr(bqR, bqTotalV)})</span></td>
+                    </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- In-Living-Circle Real Estate Projects -->
+        <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--card-border)] space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-bold">本生活圈實價登錄預售建案（依目前左側年份／篩選）</span>
+            <span class="text-[var(--muted-foreground)] tabular-nums">${areaRows.length ? `共 ${areaRows.length.toLocaleString()} 筆・${inProjList.length} 案・平均 ${fmt(quickStats(areaRows.map(x=>x.unit)).mean,1)} 萬/坪` : '目前條件內無預售揭露'}</span>
+          </div>
+          ${inProjList.length ? `
+            <div class="max-h-44 overflow-auto thin-scroll">
+              <table class="w-full text-xs text-left border-collapse tabular-nums">
+                <thead class="sticky top-0 bg-[var(--background)] border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                  <tr><th class="py-1.5 pr-2">建案名稱（點擊篩選）</th><th class="py-1.5 px-2 text-right">筆數</th><th class="py-1.5 px-2 text-right">平均單價</th><th class="py-1.5 px-2 text-right">平均總價</th><th class="py-1.5 pl-2 text-right">平均房屋坪</th></tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--card-border)]">
+                  ${inProjList.map(p => `
+                    <tr class="vm-proj-row cursor-pointer hover:bg-[var(--secondary)]/50" data-pi="${p.pi}">
+                      <td class="py-1.5 pr-2 font-medium text-[var(--link)]">${p.isBench ? '★ ' : ''}${p.name}</td>
+                      <td class="py-1.5 px-2 text-right">${p.n}</td>
+                      <td class="py-1.5 px-2 text-right font-semibold text-[var(--primary)]">${fmt(p.uAvg,1)}萬</td>
+                      <td class="py-1.5 px-2 text-right">${fmt(p.tAvg,0)}萬</td>
+                      <td class="py-1.5 pl-2 text-right">${fmt(p.pAvg,1)}坪</td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : `<div class="text-[var(--muted-foreground)] py-1">本生活圈在目前篩選條件內無預售屋交易。</div>`}
+        </div>
+      `;
+
+      const ai = AREAS.indexOf(aName);
+      const allCircleNames = allCircles.map(([n]) => n);
+      document.getElementById('vmFooter').innerHTML = `
+        <div class="flex flex-wrap items-center gap-1 max-w-md overflow-x-auto thin-scroll">
+          <span class="text-[var(--muted-foreground)] mr-1">切換生活圈：</span>
+          ${allCircleNames.map(cn => `
+            <button class="cm-sw-btn px-2 py-0.5 rounded border text-xs cursor-pointer ${cn === aName ? 'pill-active' : 'pill-idle'}" data-cn="${cn}">${cn.replace('江翠北側', '江翠')}</button>
+          `).join('')}
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          ${ai >= 0 ? `<button id="btnCmFilterArea" class="px-3 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer font-medium">交叉篩選「${aName}」</button>` : ''}
+        </div>
+      `;
+
+      document.getElementById('vmBody').querySelectorAll('.cm-sort-btn').forEach(btn => {
+        btn.onclick = () => openCircleModal(aName, btn.dataset.sk);
+      });
+      document.getElementById('vmBody').querySelectorAll('.cm-v-row').forEach(tr => {
+        tr.onclick = () => openVillageModal(tr.dataset.vn, aName, null);
+      });
+      document.getElementById('vmBody').querySelectorAll('.vm-proj-row').forEach(tr => {
+        tr.onclick = () => {
+          closeVillageModal();
+          toggleSet(state.cfProjs, +tr.dataset.pi);
+        };
+      });
+      document.getElementById('vmFooter').querySelectorAll('.cm-sw-btn').forEach(b => {
+        b.onclick = () => openCircleModal(b.dataset.cn);
+      });
+      const btnFA = document.getElementById('btnCmFilterArea');
+      if (btnFA) btnFA.onclick = () => { closeVillageModal(); toggleSet(state.cfAreas, ai); };
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
     }
 
     function closeVillageModal() {
