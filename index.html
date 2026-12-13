@@ -249,7 +249,10 @@
       <!-- Primary View Navigation -->
       <nav class="space-y-1">
         <div class="px-2 text-xs font-semibold text-[var(--muted-foreground)] mb-1">分析視圖</div>
-        <button data-view="overview" class="nav-btn nav-active w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-center justify-between cursor-pointer transition">
+        <button data-view="trend" class="nav-btn nav-active w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-center justify-between cursor-pointer transition">
+          <span>成交趨勢與產品分布</span><span class="opacity-70">趨勢</span>
+        </button>
+        <button data-view="overview" class="nav-btn nav-idle w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-center justify-between cursor-pointer transition">
           <span>交叉分析戰情室</span><span class="opacity-70">BI</span>
         </button>
         <button data-view="report" class="nav-btn nav-idle w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-center justify-between cursor-pointer transition">
@@ -358,7 +361,8 @@
           <span>☰</span><span>篩選</span>
         </button>
         <div class="flex items-center gap-1 overflow-x-auto thin-scroll">
-          <button data-view="overview" class="mnav-btn pill-active text-xs px-2.5 py-1 rounded-md border whitespace-nowrap cursor-pointer">戰情室</button>
+          <button data-view="trend" class="mnav-btn pill-active text-xs px-2.5 py-1 rounded-md border whitespace-nowrap cursor-pointer">趨勢分布</button>
+          <button data-view="overview" class="mnav-btn pill-idle text-xs px-2.5 py-1 rounded-md border whitespace-nowrap cursor-pointer">戰情室</button>
           <button data-view="report" class="mnav-btn pill-idle text-xs px-2.5 py-1 rounded-md border whitespace-nowrap cursor-pointer">報告</button>
           <button data-view="geo" class="mnav-btn pill-idle text-xs px-2.5 py-1 rounded-md border whitespace-nowrap cursor-pointer">地圖</button>
           <button data-view="pivot" class="mnav-btn pill-idle text-xs px-2.5 py-1 rounded-md border whitespace-nowrap cursor-pointer">樞紐</button>
@@ -416,8 +420,102 @@
     <!-- VIEW STAGE (Fixed Viewport, No Page Scroll) -->
     <main class="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden p-2.5 sm:p-3 thin-scroll">
 
+      <!-- ================= VIEW 0: TRANSACTION TREND & PRODUCT DISTRIBUTION (INITIAL VIEW) ================= -->
+      <section id="view-trend" class="view-pane active lg:h-full flex-col gap-3 lg:overflow-y-auto thin-scroll pr-0.5">
+        <!-- Top Card: Monthly Transaction Trend with YoY Comparison -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 sm:p-4 flex flex-col gap-2.5 shrink-0">
+          <!-- Title Header -->
+          <div class="flex flex-wrap items-start justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="w-1 h-5 rounded-full bg-[var(--primary)] inline-block shrink-0"></span>
+                <h2 class="panel-heading">成交趨勢與產品分布</h2>
+              </div>
+              <div id="trendMainSub" class="text-xs text-[var(--muted-foreground)] mt-0.5 pl-3">柱狀圖為每月成交筆數，折線為平均單價，可切換顯示去年同期。</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs shrink-0">
+              <div class="inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5">
+                <button type="button" data-tscope="auto" class="trend-scope-btn px-2 py-0.5 rounded font-medium cursor-pointer transition bg-[var(--primary)] text-[var(--primary-foreground)]">月度(近12月)</button>
+                <button type="button" data-tscope="thisYear" class="trend-scope-btn px-2 py-0.5 rounded font-medium cursor-pointer transition text-[var(--muted-foreground)] hover:text-[var(--foreground)]">當年度</button>
+                <button type="button" data-tscope="yearly" class="trend-scope-btn px-2 py-0.5 rounded font-medium cursor-pointer transition text-[var(--muted-foreground)] hover:text-[var(--foreground)]">歷年</button>
+              </div>
+              <label class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--border)] cursor-pointer select-none">
+                <span class="relative inline-flex items-center">
+                  <input id="chkTrendYoy" type="checkbox" checked class="sr-only peer" />
+                  <span class="w-8 h-4 rounded-full bg-[var(--secondary)] peer-checked:bg-[var(--primary)] transition-colors block"></span>
+                  <span class="absolute left-0.5 top-0.5 w-3 h-3 rounded-full bg-white shadow transition-transform peer-checked:translate-x-4"></span>
+                </span>
+                <span class="font-medium">去年同期</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Sub-header + Legend -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div id="trendChartTitle" class="text-sm font-bold">月度成交趨勢</div>
+              <div id="trendChartPeriod" class="text-xs text-[var(--muted-foreground)] tabular-nums">資料期間 —・成交筆數與平均單價</div>
+            </div>
+            <div id="trendLegend" class="flex flex-wrap items-center gap-3 text-xs text-[var(--muted-foreground)]"></div>
+          </div>
+
+          <!-- Combo Bar + Spline Line SVG Chart -->
+          <div id="trendComboChart" class="w-full h-[250px] sm:h-[290px] lg:h-[310px] min-h-[230px]"></div>
+
+          <!-- Collapsible Period Comparison Drawer -->
+          <div class="pt-1 border-t border-[var(--card-border)]">
+            <button type="button" id="btnTrendCompareToggle" class="inline-flex items-center gap-1 text-xs font-semibold text-[var(--primary)] hover:opacity-80 cursor-pointer">
+              <span id="trendCompareArrow">▸</span><span>期間比較（本期 vs 去年同期）</span>
+            </button>
+            <div id="trendComparePanel" class="hidden mt-2 grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs tabular-nums"></div>
+          </div>
+        </div>
+
+        <!-- Bottom Tier: 3-Column Product Distribution Cards -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 shrink-0 pb-1">
+          <!-- Card 1: Unit Price Distribution (per 10萬/坪) -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 sm:p-4 flex flex-col gap-2.5 min-h-[290px]">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="panel-heading">成交單價帶分布</h3>
+                <div class="text-xs text-[var(--muted-foreground)] mt-0.5">每 10 萬/坪為一個區間</div>
+              </div>
+              <span id="distUnitSample" class="text-xs text-[var(--muted-foreground)] tabular-nums shrink-0">- 筆樣本</span>
+            </div>
+            <div id="distUnitHero" class="pl-3 border-l-[3px] border-[#3b82f6] flex items-end justify-between gap-2 py-0.5"></div>
+            <div id="distUnitList" class="max-h-[230px] overflow-y-auto thin-scroll pr-1 space-y-2.5 text-xs tabular-nums"></div>
+          </div>
+
+          <!-- Card 2: Total Price Distribution (per 1,000萬) -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 sm:p-4 flex flex-col gap-2.5 min-h-[290px]">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="panel-heading">成交總價帶分布</h3>
+                <div class="text-xs text-[var(--muted-foreground)] mt-0.5">每 1,000 萬為一個區間</div>
+              </div>
+              <span id="distTotSample" class="text-xs text-[var(--muted-foreground)] tabular-nums shrink-0">- 筆樣本</span>
+            </div>
+            <div id="distTotHero" class="pl-3 border-l-[3px] border-[#e11d48] flex items-end justify-between gap-2 py-0.5"></div>
+            <div id="distTotList" class="max-h-[230px] overflow-y-auto thin-scroll pr-1 space-y-2.5 text-xs tabular-nums"></div>
+          </div>
+
+          <!-- Card 3: Total Area Distribution incl. Parking (per 10坪) -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 sm:p-4 flex flex-col gap-2.5 min-h-[290px]">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="panel-heading">成交總坪數分布（含車位）</h3>
+                <div class="text-xs text-[var(--muted-foreground)] mt-0.5">總坪數每 10 坪為一個區間</div>
+              </div>
+              <span id="distAreaSample" class="text-xs text-[var(--muted-foreground)] tabular-nums shrink-0">- 筆樣本</span>
+            </div>
+            <div id="distAreaHero" class="pl-3 border-l-[3px] border-[#10b981] flex items-end justify-between gap-2 py-0.5"></div>
+            <div id="distAreaList" class="max-h-[230px] overflow-y-auto thin-scroll pr-1 space-y-2.5 text-xs tabular-nums"></div>
+          </div>
+        </div>
+      </section>
+
       <!-- ================= VIEW 1: OVERVIEW & CROSS-FILTER ================= -->
-      <section id="view-overview" class="view-pane active lg:h-full flex-col gap-3">
+      <section id="view-overview" class="view-pane lg:h-full flex-col gap-3">
         <div class="lg:flex-1 lg:min-h-0 grid grid-cols-12 lg:grid-rows-2 gap-3">
 
           <!-- Panel A: 15 Areas Median + IQR (Click to Cross-Filter) -->
@@ -963,7 +1061,10 @@
 
     // Global Cross-Filter State
     const state = {
-      view: 'overview',
+      view: 'trend',
+      trendShowYoy: true,
+      trendScope: 'auto',
+      trendCompareOpen: false,
       reportChap: 1,
       peerTab: 'agencies',
       peerAgencyMode: 'total',
@@ -1160,6 +1261,423 @@
           wrap.appendChild(b);
         });
       }
+    }
+
+    // ================= VIEW 0: TRANSACTION TREND & PRODUCT DISTRIBUTION =================
+    function matchNonDateFilters(r) {
+      if (state.resOnly && !r.isRes) return false;
+      if (state.noCancel && r.isCancel) return false;
+      if (state.benchOnly && !r.isBench) return false;
+      if (state.minTot != null && r.tot < state.minTot) return false;
+      if (state.maxTot != null && r.tot > state.maxTot) return false;
+      if (state.minUnit != null && r.unit < state.minUnit) return false;
+      if (state.maxUnit != null && r.unit > state.maxUnit) return false;
+      if (state.minPing != null && r.houseArea < state.minPing) return false;
+      if (state.maxPing != null && r.houseArea > state.maxPing) return false;
+      if (state.cfAreas.size && !state.cfAreas.has(r.areaI)) return false;
+      if (state.cfRooms.size && !state.cfRooms.has(r.rmI)) return false;
+      if (state.cfFloors.size && !state.cfFloors.has(r.floorI)) return false;
+      if (state.cfEvents.size && !state.cfEvents.has(r.evI)) return false;
+      if (state.cfProjs.size && !state.cfProjs.has(r.projI)) return false;
+      if (state.cfPriceBands.size && !state.cfPriceBands.has(r.pbI)) return false;
+      if (state.cfPingBands.size && !state.cfPingBands.has(r.pgI)) return false;
+      if (state.cfTypes.size && !state.cfTypes.has(r.typeI)) return false;
+      return true;
+    }
+
+    function fmtGregYm(ym) {
+      const y = Math.floor(ym / 100) + 1911;
+      const m = String(ym % 100).padStart(2, '0');
+      return `${y}/${m}`;
+    }
+
+    function buildSmoothPath(pts) {
+      if (!pts.length) return '';
+      if (pts.length === 1) return `M ${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+      let d = `M ${pts[0].x.toFixed(1)},${pts[0].y.toFixed(1)}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[Math.max(0, i - 1)];
+        const p1 = pts[i];
+        const p2 = pts[i + 1];
+        const p3 = pts[Math.min(pts.length - 1, i + 2)];
+        const t = 0.2;
+        const cp1x = p1.x + (p2.x - p0.x) * t;
+        const cp1y = p1.y + (p2.y - p0.y) * t;
+        const cp2x = p2.x - (p3.x - p1.x) * t;
+        const cp2y = p2.y - (p3.y - p1.y) * t;
+        d += ` C ${cp1x.toFixed(1)},${cp1y.toFixed(1)} ${cp2x.toFixed(1)},${cp2y.toFixed(1)} ${p2.x.toFixed(1)},${p2.y.toFixed(1)}`;
+      }
+      return d;
+    }
+
+    function renderTrendView() {
+      renderTrendComboChart();
+      renderTrendDistributions();
+    }
+
+    function renderTrendComboChart() {
+      const el = document.getElementById('trendComboChart');
+      const legEl = document.getElementById('trendLegend');
+      const titleEl = document.getElementById('trendChartTitle');
+      const periodEl = document.getElementById('trendChartPeriod');
+      const subEl = document.getElementById('trendMainSub');
+      const cmpEl = document.getElementById('trendComparePanel');
+      if (!el) return;
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const barColor = isDark ? '#3b82f6' : '#2563eb';
+      const yoyBarFill = isDark ? 'rgba(148,163,184,0.22)' : '#e8edf5';
+      const yoyBarStroke = isDark ? 'rgba(148,163,184,0.42)' : '#cbd5e1';
+      const lineColor = isDark ? '#f43f5e' : '#be185d';
+      const yoyLineColor = isDark ? '#94a3b8' : '#94a3b8';
+      const cardBg = cssVar('--card') || (isDark ? '#0c111d' : '#ffffff');
+      const fg = cssVar('--foreground') || '#f8fafc';
+      const muted = cssVar('--muted-foreground') || '#94a3b8';
+      const gridCol = isDark ? 'rgba(148,163,184,0.16)' : '#e2e8f0';
+
+      // Determine buckets: monthly (default) or yearly
+      const useYearly = state.trendScope === 'yearly';
+      const showYoy = state.trendShowYoy && !useYearly;
+
+      // Sync scope pill styles
+      document.querySelectorAll('.trend-scope-btn').forEach(b => {
+        const active = b.dataset.tscope === state.trendScope;
+        b.className = 'trend-scope-btn px-2 py-0.5 rounded font-medium cursor-pointer transition ' +
+          (active ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]');
+      });
+
+      const nonDateRows = ALL_ROWS.filter(matchNonDateFilters);
+      const byYmAll = new Map();
+      nonDateRows.forEach(r => {
+        if (!r.ym) return;
+        if (!byYmAll.has(r.ym)) byYmAll.set(r.ym, []);
+        byYmAll.get(r.ym).push(r);
+      });
+
+      let series = [];
+      let periodLabel = '';
+
+      if (useYearly) {
+        const byYr = new Map();
+        FILTERED.forEach(r => {
+          if (!byYr.has(r.yr)) byYr.set(r.yr, []);
+          byYr.get(r.yr).push(r);
+        });
+        const yrs = Array.from(byYr.keys()).sort((a, b) => a - b);
+        series = yrs.map(yr => {
+          const rs = byYr.get(yr);
+          return {
+            key: yr,
+            label: `${yr + 1911}年`,
+            subLabel: `民國${yr}年`,
+            n: rs.length,
+            u: rs.length ? rs.reduce((s, x) => s + x.unit, 0) / rs.length : null,
+            totAvg: rs.length ? rs.reduce((s, x) => s + x.tot, 0) / rs.length : 0,
+            totSum: rs.reduce((s, x) => s + x.tot, 0),
+            areaAvg: rs.length ? rs.reduce((s, x) => s + x.totArea, 0) / rs.length : 0,
+            yoyN: null, yoyU: null, yoyTotSum: 0
+          };
+        });
+        periodLabel = yrs.length ? `${yrs[0] + 1911}–${yrs[yrs.length - 1] + 1911}年（歷年）` : '無資料';
+        if (titleEl) titleEl.textContent = '年度成交趨勢';
+      } else {
+        // Monthly mode
+        const filteredYms = Array.from(new Set(FILTERED.map(r => r.ym).filter(v => v > 0))).sort((a, b) => a - b);
+        let targetYms = [];
+        if (state.trendScope === 'thisYear') {
+          const curYr = getCurrentRocYear();
+          const curYms = Array.from(byYmAll.keys()).filter(ym => Math.floor(ym / 100) === curYr).sort((a, b) => a - b);
+          const maxM = curYms.length ? (curYms[curYms.length - 1] % 100) : 12;
+          for (let m = 1; m <= maxM; m++) targetYms.push(curYr * 100 + m);
+        } else {
+          // 'auto': if FILTERED spans <= 14 months (e.g. 僅今年 / 近1年 / 單一年度), show exact filtered range; else latest 12 months
+          if (filteredYms.length > 0 && filteredYms.length <= 14) {
+            const first = filteredYms[0], last = filteredYms[filteredYms.length - 1];
+            let y = Math.floor(first / 100), m = first % 100;
+            const endY = Math.floor(last / 100), endM = last % 100;
+            while (y < endY || (y === endY && m <= endM)) {
+              targetYms.push(y * 100 + m);
+              m++; if (m > 12) { m = 1; y++; }
+            }
+          } else if (filteredYms.length > 14) {
+            // Latest 12 contiguous months ending at last month in FILTERED
+            const last = filteredYms[filteredYms.length - 1];
+            let y = Math.floor(last / 100), m = last % 100;
+            const tmp = [];
+            for (let k = 0; k < 12; k++) {
+              tmp.push(y * 100 + m);
+              m--; if (m < 1) { m = 12; y--; }
+            }
+            targetYms = tmp.reverse();
+          }
+        }
+
+        const filteredByYm = new Map();
+        FILTERED.forEach(r => {
+          if (!r.ym) return;
+          if (!filteredByYm.has(r.ym)) filteredByYm.set(r.ym, []);
+          filteredByYm.get(r.ym).push(r);
+        });
+
+        series = targetYms.map(ym => {
+          const rs = (state.trendScope === 'thisYear' ? byYmAll.get(ym) : filteredByYm.get(ym)) || [];
+          const prevRs = byYmAll.get(ym - 100) || [];
+          return {
+            key: ym,
+            label: fmtGregYm(ym),
+            subLabel: `民國${Math.floor(ym / 100)}年${ym % 100}月`,
+            n: rs.length,
+            u: rs.length ? rs.reduce((s, x) => s + x.unit, 0) / rs.length : null,
+            totAvg: rs.length ? rs.reduce((s, x) => s + x.tot, 0) / rs.length : 0,
+            totSum: rs.reduce((s, x) => s + x.tot, 0),
+            areaAvg: rs.length ? rs.reduce((s, x) => s + x.totArea, 0) / rs.length : 0,
+            yoyN: prevRs.length,
+            yoyU: prevRs.length ? prevRs.reduce((s, x) => s + x.unit, 0) / prevRs.length : null,
+            yoyTotAvg: prevRs.length ? prevRs.reduce((s, x) => s + x.tot, 0) / prevRs.length : 0,
+            yoyTotSum: prevRs.reduce((s, x) => s + x.tot, 0),
+            yoyAreaAvg: prevRs.length ? prevRs.reduce((s, x) => s + x.totArea, 0) / prevRs.length : 0
+          };
+        });
+        periodLabel = targetYms.length ? `${fmtGregYm(targetYms[0])}–${fmtGregYm(targetYms[targetYms.length - 1])}` : '無資料';
+        if (titleEl) titleEl.textContent = '月度成交趨勢';
+      }
+
+      if (periodEl) periodEl.textContent = `資料期間 ${periodLabel}・成交筆數與平均單價`;
+      if (subEl) subEl.textContent = `${periodLabel}；柱狀圖為${useYearly ? '每年' : '每月'}成交筆數，折線為平均單價，可切換顯示去年同期。`;
+
+      if (legEl) {
+        legEl.innerHTML = `
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${barColor}"></span>交易筆數</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full border-2 inline-block" style="border-color:${lineColor};background:${cardBg}"></span>平均單價 (萬/坪)</span>
+          ${showYoy ? `
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full border inline-block" style="background:${yoyBarFill};border-color:${yoyBarStroke}"></span>去年同期筆數</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${yoyLineColor}"></span>去年同期單價</span>
+          ` : ''}
+        `;
+      }
+
+      if (!series.length) {
+        el.innerHTML = `<div class="h-full flex items-center justify-center text-xs text-[var(--muted-foreground)]">目前篩選條件無交易紀錄</div>`;
+        if (cmpEl) cmpEl.innerHTML = '';
+        return;
+      }
+
+      // Build period-over-period summary panel
+      if (cmpEl) {
+        const curN = series.reduce((s, d) => s + d.n, 0);
+        const curTotSum = series.reduce((s, d) => s + d.totSum, 0);
+        const curU = curN ? series.reduce((s, d) => s + (d.u || 0) * d.n, 0) / curN : 0;
+        const curTotAvg = curN ? curTotSum / curN : 0;
+        const curAreaAvg = curN ? series.reduce((s, d) => s + d.areaAvg * d.n, 0) / curN : 0;
+
+        const prevN = series.reduce((s, d) => s + (d.yoyN || 0), 0);
+        const prevTotSum = series.reduce((s, d) => s + (d.yoyTotSum || 0), 0);
+        const prevU = prevN ? series.reduce((s, d) => s + (d.yoyU || 0) * (d.yoyN || 0), 0) / prevN : 0;
+        const prevTotAvg = prevN ? prevTotSum / prevN : 0;
+        const prevAreaAvg = prevN ? series.reduce((s, d) => s + (d.yoyAreaAvg || 0) * (d.yoyN || 0), 0) / prevN : 0;
+
+        const yoyBadge = (cur, prev) => {
+          if (useYearly || !prev) return `<span class="text-[var(--muted-foreground)]">—</span>`;
+          const pct = (cur - prev) / prev * 100;
+          const col = pct >= 0 ? 'text-[var(--success)]' : 'text-[var(--error)]';
+          return `<span class="font-semibold ${col}">${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%</span>`;
+        };
+        const cmpCard = (lbl, curTxt, prevTxt, cur, prev) => `
+          <div class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+            <div class="text-[11px] text-[var(--muted-foreground)]">${lbl}</div>
+            <div class="flex items-baseline justify-between gap-1 mt-0.5">
+              <span class="text-sm font-bold">${curTxt}</span>
+              ${yoyBadge(cur, prev)}
+            </div>
+            ${!useYearly ? `<div class="text-[11px] text-[var(--muted-foreground)] mt-0.5">去年同期 ${prevTxt}</div>` : ''}
+          </div>`;
+        cmpEl.innerHTML = [
+          cmpCard('累計成交筆數', `${curN.toLocaleString()} 筆`, `${prevN.toLocaleString()} 筆`, curN, prevN),
+          cmpCard('期間平均單價', `${curU.toFixed(2)} 萬/坪`, prevU ? `${prevU.toFixed(2)} 萬/坪` : '-', curU, prevU),
+          cmpCard('期間平均總價', `${Math.round(curTotAvg).toLocaleString()} 萬`, prevTotAvg ? `${Math.round(prevTotAvg).toLocaleString()} 萬` : '-', curTotAvg, prevTotAvg),
+          cmpCard('平均總坪(含車)', `${curAreaAvg.toFixed(1)} 坪`, prevAreaAvg ? `${prevAreaAvg.toFixed(1)} 坪` : '-', curAreaAvg, prevAreaAvg),
+          cmpCard('期間累計總銷', `${(curTotSum / 10000).toFixed(1)} 億`, `${(prevTotSum / 10000).toFixed(1)} 億`, curTotSum, prevTotSum)
+        ].join('');
+      }
+
+      // Compute SVG chart geometry
+      const W = Math.max(560, el.clientWidth || 960);
+      const H = Math.max(230, el.clientHeight || 295);
+      const ml = 54, mr = 58, mt = 24, mb = 32;
+      const cw = W - ml - mr, ch = H - mt - mb;
+
+      const rawMaxN = Math.max(10, ...series.map(d => Math.max(d.n, showYoy ? (d.yoyN || 0) : 0)));
+      const niceStepN = rawMaxN <= 50 ? 10 : rawMaxN <= 150 ? 25 : rawMaxN <= 350 ? 50 : rawMaxN <= 700 ? 100 : Math.ceil(rawMaxN / 6 / 100) * 100;
+      const maxN = Math.ceil((rawMaxN * 1.12) / niceStepN) * niceStepN;
+      const nTicks = [];
+      for (let v = 0; v <= maxN; v += niceStepN) nTicks.push(v);
+
+      const allUs = series.flatMap(d => [d.u, showYoy ? d.yoyU : null]).filter(v => v != null && isFinite(v));
+      const rawMaxU = allUs.length ? Math.max(...allUs) : 100;
+      const maxU = Math.max(60, Math.ceil((rawMaxU * 1.18) / 20) * 20);
+      const uTicks = [];
+      for (let v = 0; v <= maxU; v += 20) uTicks.push(v);
+
+      const yN = v => mt + ch - (v / maxN) * ch;
+      const yU = v => mt + ch - (v / maxU) * ch;
+      const slot = cw / series.length;
+      const barW = Math.min(showYoy ? 28 : 40, Math.max(8, slot * (showYoy ? 0.34 : 0.48)));
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-full block">`;
+
+      // Horizontal gridlines + Left/Right Y-axis labels
+      nTicks.forEach(v => {
+        const y = yN(v);
+        svg += `<line x1="${ml}" y1="${y.toFixed(1)}" x2="${W - mr}" y2="${y.toFixed(1)}" stroke="${gridCol}" stroke-width="1"/>`;
+        svg += `<text x="${ml - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end" fill="${muted}" font-size="10.5">${v}</text>`;
+      });
+      uTicks.forEach(v => {
+        const y = yU(v);
+        svg += `<text x="${W - mr + 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="start" fill="${muted}" font-size="10.5">${v.toFixed(1)}</text>`;
+      });
+
+      // Vertical axis titles
+      svg += `<text x="14" y="${mt + ch / 2}" text-anchor="middle" fill="${barColor}" font-size="11" font-weight="600" transform="rotate(-90 14 ${mt + ch / 2})">交易筆數</text>`;
+      svg += `<text x="${W - 12}" y="${mt + ch / 2}" text-anchor="middle" fill="${lineColor}" font-size="11" font-weight="600" transform="rotate(90 ${W - 12} ${mt + ch / 2})">單價 (萬/坪)</text>`;
+
+      // Grouped Bars
+      const curPts = [];
+      const yoyPts = [];
+      series.forEach((d, i) => {
+        const cx = ml + (i + 0.5) * slot;
+        const curX = showYoy ? (cx - barW - 2) : (cx - barW / 2);
+        const bh = Math.max(d.n > 0 ? 2 : 0, (d.n / maxN) * ch);
+        const by = mt + ch - bh;
+
+        if (showYoy && d.yoyN > 0) {
+          const yh = Math.max(2, (d.yoyN / maxN) * ch);
+          const yy = mt + ch - yh;
+          svg += `<rect x="${(cx + 2).toFixed(1)}" y="${yy.toFixed(1)}" width="${barW.toFixed(1)}" height="${yh.toFixed(1)}" rx="2" fill="${yoyBarFill}" stroke="${yoyBarStroke}" stroke-width="1"/>`;
+        }
+        if (d.n > 0) {
+          svg += `<rect x="${curX.toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="${barColor}"/>`;
+          svg += `<text x="${(curX + barW / 2).toFixed(1)}" y="${Math.max(mt + 10, by - 5).toFixed(1)}" text-anchor="middle" fill="${fg}" font-size="10.5" font-weight="700">${d.n}</text>`;
+        }
+
+        // X-axis label
+        const skipLbl = series.length > 14 && (i % 2 === 1 && i !== series.length - 1);
+        if (!skipLbl) {
+          svg += `<text x="${cx.toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="${muted}" font-size="10.5">${d.label}</text>`;
+        }
+
+        if (d.u != null) curPts.push({ x: cx, y: yU(d.u), d });
+        if (showYoy && d.yoyU != null) yoyPts.push({ x: cx, y: yU(d.yoyU), d });
+      });
+
+      // YoY dashed smooth price line
+      if (showYoy && yoyPts.length >= 2) {
+        svg += `<path d="${buildSmoothPath(yoyPts)}" fill="none" stroke="${yoyLineColor}" stroke-width="1.6" stroke-dasharray="4,4" opacity="0.8"/>`;
+      }
+      if (showYoy) {
+        yoyPts.forEach(pt => {
+          svg += `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="2.5" fill="${yoyLineColor}" opacity="0.85"/>`;
+        });
+      }
+
+      // Current smooth crimson price line + hollow dots
+      if (curPts.length >= 2) {
+        svg += `<path d="${buildSmoothPath(curPts)}" fill="none" stroke="${lineColor}" stroke-width="2.6" stroke-linecap="round"/>`;
+      }
+      curPts.forEach(pt => {
+        svg += `<circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="4.2" fill="${cardBg}" stroke="${lineColor}" stroke-width="2.2"/>`;
+      });
+
+      // Interactive hover hitboxes per slot
+      series.forEach((d, i) => {
+        const x0 = ml + i * slot;
+        svg += `<rect class="trend-slot" data-idx="${i}" x="${x0.toFixed(1)}" y="${mt}" width="${slot.toFixed(1)}" height="${ch}" fill="transparent" style="cursor:pointer"/>`;
+      });
+
+      svg += `</svg>`;
+      el.innerHTML = svg;
+
+      el.querySelectorAll('.trend-slot').forEach(hit => {
+        const d = series[+hit.dataset.idx];
+        hit.onmousemove = e => {
+          const yoyNTxt = showYoy && d.yoyN != null ? `（去年同期 ${d.yoyN} 筆${d.yoyN > 0 ? `・${((d.n - d.yoyN) / d.yoyN * 100) >= 0 ? '+' : ''}${((d.n - d.yoyN) / d.yoyN * 100).toFixed(1)}%` : ''}）` : '';
+          const yoyUTxt = showYoy && d.yoyU != null && d.u != null ? `（去年 ${d.yoyU.toFixed(1)} 萬・${((d.u - d.yoyU) / d.yoyU * 100) >= 0 ? '+' : ''}${((d.u - d.yoyU) / d.yoyU * 100).toFixed(1)}%）` : '';
+          showTip(e, `
+            <div class="font-bold text-sm">${d.label} <span class="text-xs font-normal text-[var(--muted-foreground)]">${d.subLabel}</span></div>
+            <div class="tabular-nums">成交筆數：<b>${d.n.toLocaleString()} 筆</b> <span class="text-[var(--muted-foreground)]">${yoyNTxt}</span></div>
+            <div class="tabular-nums">平均單價：<b style="color:${lineColor}">${d.u != null ? d.u.toFixed(2) + ' 萬/坪' : '—'}</b> <span class="text-[var(--muted-foreground)]">${yoyUTxt}</span></div>
+            <div class="tabular-nums">平均總價：<b>${d.n ? Math.round(d.totAvg).toLocaleString() + ' 萬' : '—'}</b>｜總銷 <b>${(d.totSum / 10000).toFixed(2)} 億</b></div>
+          `);
+        };
+        hit.onmouseleave = hideTip;
+      });
+    }
+
+    function renderDistributionCard(sampleId, heroId, listId, rows, getter, step, unitSuffix, maxCap, accentHex, badgeBg) {
+      const sampleEl = document.getElementById(sampleId);
+      const heroEl = document.getElementById(heroId);
+      const listEl = document.getElementById(listId);
+      if (!sampleEl || !heroEl || !listEl) return;
+
+      const vals = rows.map(getter).filter(v => v != null && isFinite(v) && v > 0);
+      const n = vals.length;
+      sampleEl.textContent = `${n.toLocaleString()} 筆樣本`;
+
+      if (!n) {
+        heroEl.innerHTML = `<span class="text-xs text-[var(--muted-foreground)]">無符合條件資料</span>`;
+        listEl.innerHTML = '';
+        return;
+      }
+
+      const counts = new Map();
+      vals.forEach(v => {
+        const b = v >= maxCap ? maxCap : Math.floor(v / step) * step;
+        counts.set(b, (counts.get(b) || 0) + 1);
+      });
+
+      const keys = Array.from(counts.keys()).sort((a, b) => a - b);
+      const items = keys.map(k => {
+        const cnt = counts.get(k);
+        const pct = cnt / n * 100;
+        const label = k >= maxCap
+          ? `${k.toLocaleString()} ${unitSuffix}以上`
+          : `${k.toLocaleString()}–${(k + step).toLocaleString()} ${unitSuffix}`;
+        return { k, label, cnt, pct };
+      });
+
+      const top = items.reduce((best, cur) => (cur.cnt > best.cnt ? cur : best), items[0]);
+      const maxPct = Math.max(1, top.pct);
+
+      heroEl.innerHTML = `
+        <div>
+          <div class="text-[11px] text-[var(--muted-foreground)]">主力成交區間</div>
+          <div class="text-lg sm:text-xl font-bold tracking-tight mt-0.5">${top.label}</div>
+        </div>
+        <div class="text-xl sm:text-2xl font-bold tabular-nums" style="color:${accentHex}">${top.pct.toFixed(1)}%</div>
+      `;
+
+      listEl.innerHTML = items.map(it => {
+        const isTop = it.k === top.k;
+        const wPct = Math.max(1.5, (it.pct / maxPct) * 100);
+        return `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="${isTop ? 'font-bold text-[var(--foreground)]' : 'font-medium text-[var(--foreground)]/90'}">${it.label}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-[var(--muted-foreground)]">${it.cnt.toLocaleString()} 筆</span>
+                <span class="px-1.5 py-0.5 rounded font-semibold text-[11px] min-w-[3.4rem] text-center" style="${isTop ? `background:${badgeBg};color:${accentHex};` : 'background:var(--secondary);color:var(--muted-foreground);'}">${it.pct.toFixed(1)}%</span>
+              </div>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden">
+              <div class="h-full rounded-full transition-all" style="width:${wPct.toFixed(1)}%;background:${accentHex};opacity:${isTop ? '1' : '0.78'}"></div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderTrendDistributions() {
+      renderDistributionCard('distUnitSample', 'distUnitHero', 'distUnitList', FILTERED, r => r.unit, 10, '萬/坪', 130, '#3b82f6', 'rgba(59,130,246,0.16)');
+      renderDistributionCard('distTotSample', 'distTotHero', 'distTotList', FILTERED, r => r.tot, 1000, '萬', 7000, '#e11d48', 'rgba(225,29,72,0.16)');
+      renderDistributionCard('distAreaSample', 'distAreaHero', 'distAreaList', FILTERED, r => r.totArea, 10, '坪', 90, '#10b981', 'rgba(16,185,129,0.16)');
     }
 
     // ================= VIEW 1: OVERVIEW & CROSS-FILTER =================
@@ -3038,7 +3556,8 @@
 
     // ================= MASTER CONTROLLER =================
     function renderCurrentView() {
-      if (state.view === 'overview') renderOverview();
+      if (state.view === 'trend') renderTrendView();
+      else if (state.view === 'overview') renderOverview();
       else if (state.view === 'report') renderReport();
       else if (state.view === 'geo') renderGeoAndScatter();
       else if (state.view === 'pivot') renderPivot();
@@ -3131,6 +3650,23 @@
       });
       state.tblPage = 1;
       refresh();
+    };
+
+    // View 0 (Trend) bindings
+    document.getElementById('chkTrendYoy').onchange = e => {
+      state.trendShowYoy = e.target.checked;
+      renderTrendComboChart();
+    };
+    document.querySelectorAll('.trend-scope-btn').forEach(b => {
+      b.onclick = () => {
+        state.trendScope = b.dataset.tscope;
+        renderTrendComboChart();
+      };
+    });
+    document.getElementById('btnTrendCompareToggle').onclick = () => {
+      state.trendCompareOpen = !state.trendCompareOpen;
+      document.getElementById('trendComparePanel').classList.toggle('hidden', !state.trendCompareOpen);
+      document.getElementById('trendCompareArrow').textContent = state.trendCompareOpen ? '▾' : '▸';
     };
 
     // View 1 bindings
