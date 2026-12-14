@@ -224,6 +224,34 @@
     .header-kpi-val { font-size: clamp(20px, 1.65vw, 28px); line-height: 1.15; }
     .panel-heading { font-size: clamp(15px, 1.15vw, 21px); line-height: 1.3; font-weight: 700; }
     table thead th { font-size: clamp(14px, 0.98vw, 17px); line-height: 1.3; font-weight: 700; }
+    /* Key-free OSM Dark & Light basemap styling (applies strictly to tile pane, preserving overlay colors) */
+    #osmMap[data-basestyle="dark"] { background: #0b1120 !important; }
+    #osmMap[data-basestyle="dark"] .leaflet-tile-pane {
+      filter: invert(100%) hue-rotate(180deg) brightness(90%) contrast(92%) saturate(75%);
+    }
+    #osmMap[data-basestyle="light"] { background: #f1f5f9 !important; }
+    #osmMap[data-basestyle="light"] .leaflet-tile-pane {
+      filter: grayscale(88%) brightness(106%) contrast(92%);
+    }
+    #osmMap[data-basestyle="osm"] .leaflet-tile-pane {
+      filter: none;
+    }
+
+    /* High-contrast bottom-left heatmap legend pill (always readable on dark, light, and street maps) */
+    #geoColorScale {
+      background: rgba(9, 14, 26, 0.92) !important;
+      color: #f8fafc !important;
+      border: 1px solid rgba(148, 163, 184, 0.55) !important;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5) !important;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+    #geoColorScale .legend-title { color: #93c5fd !important; font-weight: 700; }
+    #geoColorScale .legend-val   { color: #ffffff !important; font-weight: 600; }
+    #geoColorScale .legend-muted { color: #cbd5e1 !important; font-weight: 500; }
+    #geoColorScale .legend-bar   { border: 1px solid rgba(255, 255, 255, 0.3); }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased h-[100dvh] overflow-hidden flex">
@@ -655,7 +683,7 @@
             </div>
             <div class="flex-1 min-h-[300px] lg:min-h-0 relative rounded-lg bg-[var(--background)] border border-[var(--card-border)] overflow-hidden">
               <div id="osmMap" class="w-full h-full"></div>
-              <div id="geoColorScale" class="absolute bottom-6 left-2 z-[400] px-2.5 py-1.5 rounded-lg bg-[var(--card)]/90 border border-[var(--border)] text-xs flex items-center gap-2 pointer-events-none"></div>
+              <div id="geoColorScale" class="absolute bottom-6 left-2 z-[400] px-3 py-1.5 rounded-lg text-xs flex items-center gap-2 pointer-events-none"></div>
             </div>
           </div>
 
@@ -2351,16 +2379,16 @@
 
     const OSM_TILES = {
       dark: {
-        url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-        opts: { subdomains: 'abcd', maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> &copy; CARTO | 里界:新北市政府開放資料' }
+        url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        opts: { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors | 深色模式 | 里界:新北市政府開放資料' }
       },
       osm: {
         url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
         opts: { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors | 里界:新北市政府開放資料' }
       },
       light: {
-        url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-        opts: { subdomains: 'abcd', maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> &copy; CARTO | 里界:新北市政府開放資料' }
+        url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        opts: { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> contributors | 淺色模式 | 里界:新北市政府開放資料' }
       }
     };
 
@@ -2383,10 +2411,13 @@
 
     function setOsmBaseLayer(styleKey) {
       osmBaseStyle = styleKey;
+      const mapEl = document.getElementById('osmMap');
+      if (mapEl) mapEl.dataset.basestyle = styleKey || 'dark';
       if (!osmMap || typeof L === 'undefined') return;
-      if (osmTileLayer) osmMap.removeLayer(osmTileLayer);
-      const cfg = OSM_TILES[styleKey] || OSM_TILES.dark;
-      osmTileLayer = L.tileLayer(cfg.url, cfg.opts).addTo(osmMap);
+      if (!osmTileLayer) {
+        const cfg = OSM_TILES[styleKey] || OSM_TILES.dark;
+        osmTileLayer = L.tileLayer(cfg.url, cfg.opts).addTo(osmMap);
+      }
     }
 
     function ensureOsmMap() {
@@ -3078,16 +3109,17 @@
           const lo = osmShowVillages && !osmShowCircles ? dMinV : dMinA;
           const hi = osmShowVillages && !osmShowCircles ? dMaxV : dMaxA;
           scaleEl.innerHTML = `
-            <span class="font-medium">${dMeta.label}</span>
-            <span class="tabular-nums">${dMeta.fmtLbl(lo)}</span>
-            <span class="w-16 sm:w-20 h-2.5 rounded-full inline-block" style="background:linear-gradient(90deg, rgb(59,130,246), rgb(16,185,129), rgb(245,158,11), rgb(239,68,68))"></span>
-            <span class="tabular-nums">${dMeta.fmtLbl(hi)}</span>`;
+            <span class="legend-title">${dMeta.label}</span>
+            <span class="legend-val tabular-nums">${dMeta.fmtLbl(lo)}</span>
+            <span class="legend-bar w-16 sm:w-20 h-2.5 rounded-full inline-block" style="background:linear-gradient(90deg, rgb(59,130,246), rgb(16,185,129), rgb(245,158,11), rgb(239,68,68))"></span>
+            <span class="legend-val tabular-nums">${dMeta.fmtLbl(hi)}</span>`;
         } else {
           scaleEl.innerHTML = items.length ? `
-            <span class="tabular-nums">${fmt(uMin,0)}萬</span>
-            <span class="w-16 sm:w-20 h-2.5 rounded-full inline-block" style="background:linear-gradient(90deg, rgb(59,130,246), rgb(16,185,129), rgb(245,158,11), rgb(239,68,68))"></span>
-            <span class="tabular-nums">${fmt(uMax,0)}萬</span>
-            <span class="text-[var(--muted-foreground)] tabular-nums">(${items.length}案)</span>` : '<span class="text-[var(--muted-foreground)]">無符合資料</span>';
+            <span class="legend-title">單價熱度</span>
+            <span class="legend-val tabular-nums">${fmt(uMin,0)}萬</span>
+            <span class="legend-bar w-16 sm:w-20 h-2.5 rounded-full inline-block" style="background:linear-gradient(90deg, rgb(59,130,246), rgb(16,185,129), rgb(245,158,11), rgb(239,68,68))"></span>
+            <span class="legend-val tabular-nums">${fmt(uMax,0)}萬</span>
+            <span class="legend-muted tabular-nums">(${items.length}案)</span>` : '<span class="legend-muted">無符合資料</span>';
         }
       }
 
